@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { db } from "../../src/db/local";
+import { CHANGE_CHANNEL, db } from "../../src/db/local";
 import { setCheckin } from "../../src/db/repo";
 import type { Remote, Snapshot } from "../../src/sync/sync";
 import { useSync } from "../../src/sync/useSync";
@@ -42,5 +42,16 @@ describe("useSync", () => {
     await waitFor(() => expect(remote.push).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 2600)); // longer than the 2 s debounce
     expect(remote.push).toHaveBeenCalledTimes(1);
+  });
+
+  it("syncs when another window (the mini view) announces a write", async () => {
+    const pushes: Snapshot[] = [];
+    const remote: Remote = { pull: async () => empty(), push: async (s) => { pushes.push(s); } };
+    renderHook(() => useSync(remote));
+    await waitFor(() => expect(pushes).toHaveLength(1));
+    const other = new BroadcastChannel(CHANGE_CHANNEL); // what the mini window's database hooks do
+    other.postMessage("write");
+    await waitFor(() => expect(pushes.length).toBeGreaterThan(1), { timeout: 5000 });
+    other.close();
   });
 });

@@ -2,12 +2,16 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/local";
 import type { ISODate } from "../lib/dates";
 import { goalPercent, groupPercent, isCompleted } from "../lib/progress";
-import { accent } from "./Today";
+import { accent } from "./accent";
 
 export function Progress({ today }: { today: ISODate }) {
-  const categories = useLiveQuery(() => db.categories.toArray(), [], []).filter((c) => !c.deleted_at).sort((a, b) => a.sort - b.sort);
-  const goals = useLiveQuery(() => db.goals.toArray(), [], []).filter((g) => !g.deleted_at && g.status === "active");
-  const checkins = useLiveQuery(() => db.checkins.toArray(), [], []);
+  const categoriesQ = useLiveQuery(() => db.categories.toArray(), []);
+  const goalsQ = useLiveQuery(() => db.goals.toArray(), []);
+  const checkinsQ = useLiveQuery(() => db.checkins.toArray(), []);
+  if (!categoriesQ || !goalsQ || !checkinsQ) return <div className="screen"><h1 className="title">Progress</h1></div>; // still loading
+  const categories = categoriesQ.filter((c) => !c.deleted_at).sort((a, b) => a.sort - b.sort);
+  const goals = goalsQ.filter((g) => !g.deleted_at && g.status === "active");
+  const checkins = checkinsQ;
   const forGoal = (id: string) => checkins.filter((c) => c.goal_id === id);
 
   return (

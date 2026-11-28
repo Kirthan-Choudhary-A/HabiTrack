@@ -9,13 +9,15 @@ import { dayNumber, goalPercent, isCompleted, missedDates, streak, tickedCount }
 export function GoalDetail({ today }: { today: ISODate }) {
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const goal = useLiveQuery(() => db.goals.get(id), [id]);
-  const checkins = useLiveQuery(() => db.checkins.where("goal_id").equals(id).toArray(), [id], []);
+  const goal = useLiveQuery(async () => (await db.goals.get(id)) ?? null, [id]); // undefined = loading, null = not found
+  const checkinsQ = useLiveQuery(() => db.checkins.where("goal_id").equals(id).toArray(), [id]);
   const categories = useLiveQuery(() => db.categories.toArray(), [], []).filter((c) => !c.deleted_at);
   const [target, setTarget] = useState("");
   const [error, setError] = useState("");
 
-  if (!goal) return <div className="screen"><p className="hint">Goal not found. <Link to="/goals">Back to goals</Link></p></div>;
+  if (goal === undefined || !checkinsQ) return <div className="screen" />; // still loading
+  if (goal === null) return <div className="screen"><p className="hint">Goal not found. <Link to="/goals">Back to goals</Link></p></div>;
+  const checkins = checkinsQ;
 
   const done = new Set(checkins.filter((c) => c.done).map((c) => c.date));
   const completed = isCompleted(goal, today);

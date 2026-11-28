@@ -31,4 +31,13 @@ describe("Progress", () => {
     expect(screen.getByText("Gym")).toBeTruthy();
     expect(screen.getByText("Health")).toBeTruthy();
   });
+
+  it("does not flash 0% before the data has loaded", async () => {
+    const c = await addCategory(db, "Health");
+    const g = await addGoal(db, { category_id: c.id, name: "Gym", start_date: "2026-11-01", target_days: 30 });
+    for (let i = 0; i < 15; i++) await setCheckin(db, g.id, addDays("2026-11-01", i), true);
+    render(<Progress today={TODAY} />);
+    expect(screen.queryByText("0%")).toBeNull();
+    expect((await screen.findAllByText("50%")).length).toBeGreaterThan(0);
+  });
 });

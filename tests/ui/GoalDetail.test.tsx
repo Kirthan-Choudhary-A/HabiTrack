@@ -69,4 +69,15 @@ describe("GoalDetail", () => {
     await userEvent.tab();
     await waitFor(async () => expect((await db.goals.get(goalId))!.name).toBe("Graphs practice"));
   });
+
+  it("does not flash 'not found' while the goal is loading", async () => {
+    view();
+    expect(screen.queryByText(/Goal not found/)).toBeNull();
+    expect(await screen.findByText("DSA", { selector: "h1" })).toBeTruthy();
+  });
+  it("shows 'not found' for an unknown goal once loaded", async () => {
+    goalId = "does-not-exist";
+    view();
+    expect(await screen.findByText(/Goal not found/)).toBeTruthy();
+  });
 });

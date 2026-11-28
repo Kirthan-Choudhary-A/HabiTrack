@@ -54,4 +54,17 @@ describe("Today", () => {
     expect(box.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("1/1")).toBeTruthy();
   });
+
+  it("does not flash the empty-state hint or 0 counts before the data has loaded", async () => {
+    const c = await addCategory(db, "Health");
+    await addGoal(db, { category_id: c.id, name: "Gym", start_date: "2026-11-26", target_days: 60 });
+    view();
+    expect(screen.queryByText(/No goals running/)).toBeNull(); // first paint, data not loaded yet
+    expect(screen.queryByText("0 / 0 done")).toBeNull();
+    expect(await screen.findByText("Gym")).toBeTruthy();
+  });
+  it("shows the empty-state hint once loaded when there are no goals", async () => {
+    view();
+    expect(await screen.findByText(/No goals running/)).toBeTruthy();
+  });
 });

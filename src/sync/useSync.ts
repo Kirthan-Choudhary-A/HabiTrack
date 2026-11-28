@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { db } from "../db/local";
+import { CHANGE_CHANNEL, CONTEXT_ID, db } from "../db/local";
 import { isSyncWriting, syncNow, type Remote } from "./sync";
 
 export type SyncStatus = "idle" | "syncing" | "error";
@@ -45,6 +45,8 @@ export function useSync(remote: Remote | null) {
       t.hook("creating").subscribe(schedule);
       t.hook("updating").subscribe(schedule);
     });
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANGE_CHANNEL) : null;
+    if (channel) channel.onmessage = (e) => { if (e.data !== CONTEXT_ID) schedule(); }; // another window wrote
     window.addEventListener("online", run);
     document.addEventListener("visibilitychange", onVisible);
     run();
@@ -54,6 +56,7 @@ export function useSync(remote: Remote | null) {
         t.hook("creating").unsubscribe(schedule);
         t.hook("updating").unsubscribe(schedule);
       });
+      channel?.close();
       window.removeEventListener("online", run);
       document.removeEventListener("visibilitychange", onVisible);
     };

@@ -1,33 +1,24 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/local";
 import { addTodo, setCheckin, setTodoDone } from "../db/repo";
-import type { ISODate } from "../lib/dates";
-import { activeOn, dayNumber, goalPercent, groupPercent, streak } from "../lib/progress";
-import { todosForToday } from "../lib/rollover";
-
-export const accent = (i: number): CSSProperties => ({ ["--accent" as string]: `var(--c${i % 4})` });
-const weekday = (d: ISODate) => new Date(`${d}T12:00:00`).toLocaleDateString("en", { weekday: "short" });
+import { weekdayShort, type ISODate } from "../lib/dates";
+import { accent } from "./accent";
+import { toggleMini } from "./miniWindow";
+import { useTodayData } from "./useTodayData";
 
 export function Today({ today }: { today: ISODate }) {
-  const categories = useLiveQuery(() => db.categories.toArray(), [], []);
-  const goals = useLiveQuery(() => db.goals.toArray(), [], []);
-  const checkins = useLiveQuery(() => db.checkins.toArray(), [], []);
-  const todos = useLiveQuery(() => db.todos.toArray(), [], []);
+  const d = useTodayData(today);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState("");
+  const [miniNote, setMiniNote] = useState("");
 
-  const active = goals.filter((g) => activeOn(g, today)).sort((a, b) => a.sort - b.sort);
-  const isDone = (goalId: string) => checkins.some((c) => c.goal_id === goalId && c.date === today && c.done);
-  const doneCount = active.filter((g) => isDone(g.id)).length;
-  const groups = categories
-    .filter((c) => !c.deleted_at)
-    .sort((a, b) => a.sort - b.sort)
-    .map((c, i) => ({ c, i, goals: active.filter((g) => g.category_id === c.id) }))
-    .filter((x) => x.goals.length);
-  const list = todosForToday(todos, today);
-  const todosDone = list.filter((x) => x.todo.done).length;
+  const heading = (
+    <h1 className="title">
+      Today <small>{new Date(`${today}T12:00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" })}</small>
+    </h1>
+  );
+  if (!d) return <div className="screen">{heading}</div>; // data not loaded yet: show nothing rather than an empty state
 
   const toggle = (id: string) =>
     setCollapsed((s) => {
@@ -38,45 +29,45 @@ export function Today({ today }: { today: ISODate }) {
 
   return (
     <div className="screen">
-      <h1 className="title">
-        Today <small>{new Date(`${today}T12:00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" })}</small>
-      </h1>
-      <span className="pill">{doneCount} / {active.length} done</span>{" "}
-      <span className="pill hot">overall {groupPercent(goals, checkins)}%</span>
+      {heading}
+      <span className="pill">{d.doneCount} / {d.activeCount} done</span>{" "}
+      <span className="pill hot">overall {d.overall}%</span>{" "}
+      <button
+        className="btn inline alt desktop-only"
+        onClick={async () => setMiniNote((await toggleMini()) === "blocked" ? "Allow pop-ups for this site to open the mini view." : "")}
+      >
+        Mini view
+      </button>
+      {miniNote && <p className="hint">{miniNote}</p>}
 
       <div className="today-cols">
         <section>
-          {groups.length === 0 && <p className="hint">No goals running today. Add one under Goals.</p>}
-          {groups.map(({ c, i, goals: gs }) => (
-            <div key={c.id} style={accent(i)}>
-              <button className="cat" onClick={() => toggle(c.id)}>
-                <span>{collapsed.has(c.id) ? "▶" : "▼"} {c.name}</span>
-                <span>{gs.filter((g) => isDone(g.id)).length}/{gs.length}</span>
+          {d.groups.length === 0 && <p className="hint">No goals running today. Add one under Goals.</p>}
+          {d.groups.map(({ category, index, rows }) => (
+            <div key={category.id} style={accent(index)}>
+              <button className="cat" onClick={() => toggle(category.id)}>
+                <span>{collapsed.has(category.id) ? "▶" : "▼"} {category.name}</span>
+                <span>{rows.filter((r) => r.done).length}/{rows.length}</span>
               </button>
-              {!collapsed.has(c.id) &&
-                gs.map((g) => {
-                  const mine = checkins.filter((x) => x.goal_id === g.id);
-                  const pct = goalPercent(g, mine);
-                  const done = isDone(g.id);
-                  return (
-                    <div className="goal" key={g.id}>
-                      <div className="goal-top">
-                        <button
-                          className={`box${done ? " on" : ""}`}
-                          aria-label={`Tick ${g.name}`}
-                          aria-pressed={done}
-                          onClick={() => setCheckin(db, g.id, today, !done)}
-                        />
-                        <Link className="name" to={`/goals/${g.id}`}>{g.name}</Link>
-                        <span className="pill">🔥 {streak(g, mine, today)}</span>
-                      </div>
-                      <div className="meta">
-                        Day {dayNumber(g, today)} of {g.target_days} · {pct}%{g.reminder_time && ` · 🔔 ${g.reminder_time}`}
-                      </div>
-                      <div className="bar"><i style={{ width: `${pct}%` }} /></div>
+              {!collapsed.has(category.id) &&
+                rows.map((r) => (
+                  <div className="goal" key={r.goal.id}>
+                    <div className="goal-top">
+                      <button
+                        className={`box${r.done ? " on" : ""}`}
+                        aria-label={`Tick ${r.goal.name}`}
+                        aria-pressed={r.done}
+                        onClick={() => setCheckin(db, r.goal.id, today, !r.done)}
+                      />
+                      <Link className="name" to={`/goals/${r.goal.id}`}>{r.goal.name}</Link>
+                      <span className="pill">🔥 {r.streak}</span>
                     </div>
-                  );
-                })}
+                    <div className="meta">
+                      Day {r.day} of {r.goal.target_days} · {r.pct}%{r.goal.reminder_time && ` · 🔔 ${r.goal.reminder_time}`}
+                    </div>
+                    <div className="bar"><i style={{ width: `${r.pct}%` }} /></div>
+                  </div>
+                ))}
             </div>
           ))}
         </section>
@@ -84,9 +75,9 @@ export function Today({ today }: { today: ISODate }) {
         <section>
           <div className="cat" style={accent(3)}>
             <span>To-do today</span>
-            <span>{todosDone}/{list.length}</span>
+            <span>{d.todosDone}/{d.todos.length}</span>
           </div>
-          {list.map(({ todo, fromDate }) => (
+          {d.todos.map(({ todo, fromDate }) => (
             <div className="goal todo" key={todo.id}>
               <button
                 className={`box${todo.done ? " on" : ""}`}
@@ -94,7 +85,7 @@ export function Today({ today }: { today: ISODate }) {
                 aria-pressed={todo.done}
                 onClick={() => setTodoDone(db, todo.id, !todo.done, today)}
               />
-              <span>{todo.title}{fromDate && <span className="tag">from {weekday(fromDate)}</span>}</span>
+              <span className="name">{todo.title}{fromDate && <span className="tag">from {weekdayShort(fromDate)}</span>}</span>
             </div>
           ))}
           <form

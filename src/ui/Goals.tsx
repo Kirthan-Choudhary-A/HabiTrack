@@ -6,12 +6,12 @@ import { addCategory, addGoal, moveItem, renameCategory, softDelete } from "../d
 import type { Goal } from "../db/schema";
 import type { ISODate } from "../lib/dates";
 import { goalPercent, isCompleted } from "../lib/progress";
-import { accent } from "./Today";
+import { accent } from "./accent";
 
 export function Goals({ today }: { today: ISODate }) {
-  const categories = useLiveQuery(() => db.categories.toArray(), [], []).filter((c) => !c.deleted_at).sort((a, b) => a.sort - b.sort);
-  const goals = useLiveQuery(() => db.goals.toArray(), [], []).filter((g) => !g.deleted_at);
-  const checkins = useLiveQuery(() => db.checkins.toArray(), [], []);
+  const categoriesQ = useLiveQuery(() => db.categories.toArray(), []);
+  const goalsQ = useLiveQuery(() => db.goals.toArray(), []);
+  const checkinsQ = useLiveQuery(() => db.checkins.toArray(), []);
   const [catName, setCatName] = useState("");
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -19,6 +19,10 @@ export function Goals({ today }: { today: ISODate }) {
   const [days, setDays] = useState("30");
   const [reminder, setReminder] = useState("");
   const [error, setError] = useState("");
+  if (!categoriesQ || !goalsQ || !checkinsQ) return <div className="screen"><h1 className="title">Goals</h1></div>; // still loading
+  const categories = categoriesQ.filter((c) => !c.deleted_at).sort((a, b) => a.sort - b.sort);
+  const goals = goalsQ.filter((g) => !g.deleted_at);
+  const checkins = checkinsQ;
 
   const row = (g: Goal, movable = false) => (
     <div className="goal goal-top" key={g.id}>

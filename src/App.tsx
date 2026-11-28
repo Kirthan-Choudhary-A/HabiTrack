@@ -6,6 +6,7 @@ import { GoalDetail } from "./ui/GoalDetail";
 import { Goals } from "./ui/Goals";
 import { Progress } from "./ui/Progress";
 import { Settings } from "./ui/Settings";
+import { Mini } from "./ui/Mini";
 import { Today } from "./ui/Today";
 import { createSupabaseRemote } from "./sync/remote";
 import { supabase } from "./sync/supabase";
@@ -38,6 +39,15 @@ function Shell({ session }: { session: Session | null }) {
   );
 }
 
+function MiniPage() {
+  return <Mini today={useToday()} />;
+}
+
 export default function App() {
-  return <AuthGate>{(session) => <Shell session={session} />}</AuthGate>;
+  return (
+    <Routes>
+      <Route path="/mini" element={<MiniPage />} />
+      <Route path="*" element={<AuthGate>{(session) => <Shell session={session} />}</AuthGate>} />
+    </Routes>
+  );
 }

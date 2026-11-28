@@ -18,3 +18,6 @@ export function addDays(d: ISODate, n: number): ISODate {
 export function daysBetween(a: ISODate, b: ISODate): number {
   return Math.round((toUtc(b) - toUtc(a)) / DAY_MS);
 }
+
+/** "Fri" for 2026-11-27 */
+export const weekdayShort = (d: ISODate): string => new Date(`${d}T12:00:00`).toLocaleDateString("en", { weekday: "short" });

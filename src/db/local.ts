@@ -19,3 +19,15 @@ export class HabitDb extends Dexie {
 }
 
 export const db = new HabitDb();
+
+/** Writes made in one window (e.g. the mini view) are announced so the main window can sync them. */
+export const CHANGE_CHANNEL = "habits-writes";
+export const CONTEXT_ID = crypto.randomUUID();
+if (typeof BroadcastChannel !== "undefined") {
+  const channel = new BroadcastChannel(CHANGE_CHANNEL);
+  const announce = () => channel.postMessage(CONTEXT_ID);
+  for (const t of [db.categories, db.goals, db.checkins, db.todos]) {
+    t.hook("creating", () => { announce(); });
+    t.hook("updating", () => { announce(); });
+  }
+}
