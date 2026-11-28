@@ -18,7 +18,7 @@ export function Today({ today }: { today: ISODate }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState("");
 
-  const active = goals.filter((g) => activeOn(g, today));
+  const active = goals.filter((g) => activeOn(g, today)).sort((a, b) => a.sort - b.sort);
   const isDone = (goalId: string) => checkins.some((c) => c.goal_id === goalId && c.date === today && c.done);
   const doneCount = active.filter((g) => isDone(g.id)).length;
   const groups = categories
@@ -92,7 +92,7 @@ export function Today({ today }: { today: ISODate }) {
                 className={`box${todo.done ? " on" : ""}`}
                 aria-label={`Done ${todo.title}`}
                 aria-pressed={todo.done}
-                onClick={() => setTodoDone(db, todo.id, !todo.done)}
+                onClick={() => setTodoDone(db, todo.id, !todo.done, today)}
               />
               <span>{todo.title}{fromDate && <span className="tag">from {weekday(fromDate)}</span>}</span>
             </div>

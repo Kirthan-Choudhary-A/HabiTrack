@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/local";
-import { addCategory, addGoal, renameCategory, softDelete } from "../db/repo";
+import { addCategory, addGoal, moveItem, renameCategory, softDelete } from "../db/repo";
 import type { Goal } from "../db/schema";
 import type { ISODate } from "../lib/dates";
 import { goalPercent, isCompleted } from "../lib/progress";
@@ -18,9 +18,16 @@ export function Goals({ today }: { today: ISODate }) {
   const [start, setStart] = useState(today);
   const [days, setDays] = useState("30");
   const [reminder, setReminder] = useState("");
+  const [error, setError] = useState("");
 
-  const row = (g: Goal) => (
+  const row = (g: Goal, movable = false) => (
     <div className="goal goal-top" key={g.id}>
+      {movable && (
+        <>
+          <button className="btn inline alt" aria-label={`Move ${g.name} up`} onClick={() => moveItem(db, "goals", g.id, "up")}>▲</button>
+          <button className="btn inline alt" aria-label={`Move ${g.name} down`} onClick={() => moveItem(db, "goals", g.id, "down")}>▼</button>
+        </>
+      )}
       <Link className="name" to={`/goals/${g.id}`}>{g.name}</Link>
       <span className="pill">{goalPercent(g, checkins.filter((c) => c.goal_id === g.id))}%</span>
     </div>
@@ -38,8 +45,13 @@ export function Goals({ today }: { today: ISODate }) {
         onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim() || !chosen || Number(days) < 1) return;
-          await addGoal(db, { category_id: chosen, name: name.trim(), start_date: start, target_days: Number(days), reminder_time: reminder || null });
-          setName("");
+          try {
+            await addGoal(db, { category_id: chosen, name: name.trim(), start_date: start, target_days: Number(days), reminder_time: reminder || null });
+            setName("");
+            setError("");
+          } catch (err) {
+            setError((err as Error).message);
+          }
         }}
       >
         {categories.length === 0 && <p className="hint">Create a category first (e.g. Health), then add goals to it.</p>}
@@ -52,6 +64,7 @@ export function Goals({ today }: { today: ISODate }) {
           <input className="input" style={{ flex: "0 0 84px" }} type="number" min={1} placeholder="Days" aria-label="Days" value={days} onChange={(e) => setDays(e.target.value)} />
           <input className="input" type="time" aria-label="Reminder" value={reminder} onChange={(e) => setReminder(e.target.value)} />
         </div>
+        {error && <p className="error">{error}</p>}
         <button className="btn" type="submit">Add goal</button>
       </form>
 
@@ -64,24 +77,26 @@ export function Goals({ today }: { today: ISODate }) {
       </form>
 
       {categories.map((c, i) => {
-        const mine = current.filter((g) => g.category_id === c.id);
+        const mine = current.filter((g) => g.category_id === c.id).sort((a, b) => a.sort - b.sort);
         const hasGoals = goals.some((g) => g.category_id === c.id);
         return (
           <div key={c.id} style={accent(i)}>
             <div className="cat" style={{ cursor: "default" }}>
               <span>{c.name}</span>
               <span>
+                <button className="btn inline alt" aria-label={`Move ${c.name} up`} onClick={() => moveItem(db, "categories", c.id, "up")}>▲</button>
+                <button className="btn inline alt" aria-label={`Move ${c.name} down`} onClick={() => moveItem(db, "categories", c.id, "down")}>▼</button>
                 <button className="btn inline alt" onClick={() => { const n = window.prompt("Rename category", c.name); if (n?.trim()) renameCategory(db, c.id, n.trim()); }}>Rename</button>
                 <button className="btn inline alt" disabled={hasGoals} title={hasGoals ? "Archive or remove its goals first" : ""} onClick={() => softDelete(db, "categories", c.id)}>Delete</button>
               </span>
             </div>
-            {mine.length ? mine.map(row) : <p className="hint">No running goals.</p>}
+            {mine.length ? mine.map((g) => row(g, true)) : <p className="hint">No running goals.</p>}
           </div>
         );
       })}
 
-      {completed.length > 0 && <><div className="cat" style={{ cursor: "default" }}>Completed</div>{completed.map(row)}</>}
-      {archived.length > 0 && <><div className="cat" style={{ cursor: "default" }}>Archived</div>{archived.map(row)}</>}
+      {completed.length > 0 && <><div className="cat" style={{ cursor: "default" }}>Completed</div>{completed.map((g) => row(g))}</>}
+      {archived.length > 0 && <><div className="cat" style={{ cursor: "default" }}>Archived</div>{archived.map((g) => row(g))}</>}
     </div>
   );
 }

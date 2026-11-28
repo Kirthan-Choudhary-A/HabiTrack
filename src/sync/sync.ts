@@ -7,6 +7,10 @@ export interface Remote { pull(): Promise<Snapshot>; push(s: Snapshot): Promise<
 
 type Row = { updated_at: string };
 
+let writing = false;
+/** True while sync is writing pulled rows locally, so the hook can tell them from the user's own edits. */
+export const isSyncWriting = () => writing;
+
 /** Last write wins per row. A soft-deleted row is just a row, so a newer delete wins like any edit. */
 async function merge<T extends Row>(local: Table<T, any>, remoteRows: T[], key: (r: T) => string) {
   const mine = new Map((await local.toArray()).map((r) => [key(r), r]));
@@ -19,7 +23,14 @@ async function merge<T extends Row>(local: Table<T, any>, remoteRows: T[], key: 
     else if (!l || r.updated_at > l.updated_at) toStore.push(r);
     else if (l.updated_at > r.updated_at) toPush.push(l);
   }
-  if (toStore.length) await local.bulkPut(toStore);
+  if (toStore.length) {
+    writing = true;
+    try {
+      await local.bulkPut(toStore);
+    } finally {
+      writing = false;
+    }
+  }
   return toPush;
 }
 

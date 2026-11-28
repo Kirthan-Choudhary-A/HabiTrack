@@ -11,6 +11,7 @@ export function GoalDetail({ today }: { today: ISODate }) {
   const navigate = useNavigate();
   const goal = useLiveQuery(() => db.goals.get(id), [id]);
   const checkins = useLiveQuery(() => db.checkins.where("goal_id").equals(id).toArray(), [id], []);
+  const categories = useLiveQuery(() => db.categories.toArray(), [], []).filter((c) => !c.deleted_at);
   const [target, setTarget] = useState("");
   const [error, setError] = useState("");
 
@@ -34,6 +35,17 @@ export function GoalDetail({ today }: { today: ISODate }) {
   return (
     <div className="screen">
       <h1 className="title">{goal.name}</h1>
+      {editable && (
+        <>
+          <input
+            key={goal.id + goal.name} className="input" aria-label="Name" defaultValue={goal.name}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== goal.name) updateGoal(db, id, { name: v }); }}
+          />
+          <select className="input" aria-label="Category" value={goal.category_id} onChange={(e) => updateGoal(db, id, { category_id: e.target.value })}>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </>
+      )}
       <div className="big">{pct}%</div>
       <p className="hint">
         Day {dayNumber(goal, today)} of {goal.target_days} · {tickedCount(goal, checkins)} ticked ·{" "}
@@ -69,7 +81,7 @@ export function GoalDetail({ today }: { today: ISODate }) {
       </div>
       <div className="card">Started <span className="pill">{goal.start_date}</span></div>
 
-      {editable && !completed && (
+      {editable && (
         <>
           <div className="form-row">
             <label htmlFor="tgt" className="hint">New target (days)</label>

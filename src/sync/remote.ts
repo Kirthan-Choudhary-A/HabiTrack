@@ -3,13 +3,17 @@ import type { Remote, Snapshot } from "./sync";
 
 const PAGE = 1000; // Supabase returns at most 1000 rows per request
 const TABLES = ["categories", "goals", "checkins", "todos"] as const;
+// Paging needs a stable order, or a row updated between two page requests can be skipped.
+const ORDER = { categories: ["id"], goals: ["id"], checkins: ["goal_id", "date"], todos: ["id"] } as const;
 const CONFLICT = { categories: "id", goals: "id", checkins: "goal_id,date", todos: "id" } as const;
 
 export function createSupabaseRemote(client: SupabaseClient): Remote {
-  async function fetchAll(table: string) {
+  async function fetchAll(table: (typeof TABLES)[number]) {
     const rows: any[] = [];
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await client.from(table).select("*").range(from, from + PAGE - 1);
+      let q = client.from(table).select("*");
+      for (const col of ORDER[table]) q = q.order(col);
+      const { data, error } = await q.range(from, from + PAGE - 1);
       if (error) throw error;
       rows.push(...data);
       if (data.length < PAGE) break;

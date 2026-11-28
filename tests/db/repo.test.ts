@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HabitDb } from "../../src/db/local";
 import {
-  addCategory, addGoal, addTodo, archiveGoal, extendGoal, renameCategory, restartGoal, setCheckin, setTodoDone, softDelete, updateGoal,
+  addCategory, addGoal, addTodo, archiveGoal, extendGoal, moveItem, renameCategory, restartGoal, setCheckin, setTodoDone, softDelete, updateGoal,
 } from "../../src/db/repo";
 
 let db: HabitDb;
@@ -90,5 +90,47 @@ describe("repo", () => {
       ["x", "y", "z"].map((n) => addGoal(db, { category_id: a.id, name: n, start_date: "2026-11-28", target_days: 5 })),
     );
     expect(new Set(gs.map((g) => g.sort)).size).toBe(3);
+  });
+  it("rejects a non-integer extend target", async () => {
+    const g = await newGoal();
+    await expect(extendGoal(db, g.id, 60.5)).rejects.toThrow();
+    expect((await db.goals.get(g.id))!.target_days).toBe(60);
+  });
+  it("rejects a goal whose length is not a whole number of days", async () => {
+    const c = await addCategory(db, "X");
+    const bad = (n: number) => addGoal(db, { category_id: c.id, name: "n", start_date: "2026-11-28", target_days: n });
+    await expect(bad(30.5)).rejects.toThrow();
+    await expect(bad(0)).rejects.toThrow();
+  });
+  it("completing a carried-over to-do moves it to today so it stays visible", async () => {
+    const t = await addTodo(db, "Call bank", "2026-11-27");
+    await setTodoDone(db, t.id, true, "2026-11-28");
+    expect((await db.todos.get(t.id))!.date).toBe("2026-11-28");
+    const keep = await addTodo(db, "Done today", "2026-11-28");
+    await setTodoDone(db, keep.id, true, "2026-11-28");
+    expect((await db.todos.get(keep.id))!.date).toBe("2026-11-28");
+  });
+  it("reorders categories up and down, ignoring moves past the ends", async () => {
+    const [a, b, c] = [await addCategory(db, "A"), await addCategory(db, "B"), await addCategory(db, "C")];
+    const order = async () => (await db.categories.toArray()).sort((x, y) => x.sort - y.sort).map((x) => x.name);
+    await moveItem(db, "categories", c.id, "up");
+    expect(await order()).toEqual(["A", "C", "B"]);
+    await moveItem(db, "categories", a.id, "up");
+    await moveItem(db, "categories", b.id, "down");
+    expect(await order()).toEqual(["A", "C", "B"]);
+    await moveItem(db, "categories", a.id, "down");
+    expect(await order()).toEqual(["C", "A", "B"]);
+  });
+  it("reorders goals only within their own category", async () => {
+    const c1 = await addCategory(db, "One");
+    const c2 = await addCategory(db, "Two");
+    const mk = (cat: string, name: string) => addGoal(db, { category_id: cat, name, start_date: "2026-11-28", target_days: 5 });
+    const g1 = await mk(c1.id, "g1");
+    const g2 = await mk(c1.id, "g2");
+    await mk(c2.id, "g3");
+    await moveItem(db, "goals", g2.id, "up");
+    const names = (await db.goals.where("category_id").equals(c1.id).toArray()).sort((x, y) => x.sort - y.sort).map((g) => g.name);
+    expect(names).toEqual(["g2", "g1"]);
+    expect((await db.goals.get(g1.id))!.updated_at >= g1.updated_at).toBe(true);
   });
 });

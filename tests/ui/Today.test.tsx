@@ -45,4 +45,13 @@ describe("Today", () => {
     await userEvent.type(screen.getByPlaceholderText("Add a to-do"), "Buy milk{Enter}");
     await waitFor(async () => expect((await db.todos.toArray()).find((t) => t.title === "Buy milk")?.date).toBe(TODAY));
   });
+
+  it("keeps a carried-over to-do visible, and counted, after it is ticked", async () => {
+    await addTodo(db, "Call bank", "2026-11-27");
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Done Call bank" }));
+    const box = await screen.findByRole("button", { name: "Done Call bank" });
+    expect(box.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("1/1")).toBeTruthy();
+  });
 });

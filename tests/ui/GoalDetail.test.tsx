@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -49,5 +49,24 @@ describe("GoalDetail", () => {
     await userEvent.type(input, "45");
     await userEvent.click(screen.getByRole("button", { name: "Extend" }));
     expect(await screen.findByText(/of 45/)).toBeTruthy();
+  });
+
+  it("can extend a completed goal, which makes it run again", async () => {
+    await db.goals.update(goalId, { start_date: "2026-10-01" });
+    view();
+    expect(await screen.findByText(/completed/)).toBeTruthy();
+    const input = await screen.findByLabelText("New target (days)");
+    await userEvent.type(input, "60");
+    await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(await screen.findByText(/of 60/)).toBeTruthy();
+    expect(screen.queryByText(/completed/)).toBeNull();
+  });
+  it("lets you rename the goal", async () => {
+    view();
+    const name = await screen.findByLabelText("Name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Graphs practice");
+    await userEvent.tab();
+    await waitFor(async () => expect((await db.goals.get(goalId))!.name).toBe("Graphs practice"));
   });
 });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { db } from "../db/local";
-import { syncNow, type Remote } from "./sync";
+import { isSyncWriting, syncNow, type Remote } from "./sync";
 
 export type SyncStatus = "idle" | "syncing" | "error";
 
@@ -8,10 +8,12 @@ export type SyncStatus = "idle" | "syncing" | "error";
 export function useSync(remote: Remote | null) {
   const [status, setStatus] = useState<SyncStatus>("idle");
   const syncing = useRef(false);
+  const dirty = useRef(false); // the user edited something while a sync was running
 
-  const run = useCallback(async () => {
+  const run = useCallback(async function go() {
     if (!remote || syncing.current) return;
     syncing.current = true;
+    dirty.current = false;
     setStatus("syncing");
     try {
       await syncNow(db, remote);
@@ -21,6 +23,7 @@ export function useSync(remote: Remote | null) {
       setStatus("error");
     } finally {
       syncing.current = false;
+      if (dirty.current) window.setTimeout(go, 0);
     }
   }, [remote]);
 
@@ -28,7 +31,11 @@ export function useSync(remote: Remote | null) {
     if (!remote) return;
     let timer: number | undefined;
     const schedule = () => {
-      if (syncing.current) return; // ignore the writes a sync makes itself
+      if (isSyncWriting()) return; // the sync's own writes are not edits
+      if (syncing.current) {
+        dirty.current = true; // upload it as soon as the running sync ends
+        return;
+      }
       window.clearTimeout(timer);
       timer = window.setTimeout(run, 2000);
     };
