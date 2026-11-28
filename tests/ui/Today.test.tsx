@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -78,5 +78,38 @@ describe("Today", () => {
     await waitFor(async () => expect((await db.checkins.toArray())[0]).toMatchObject({ date: TODAY, note: "Heaps: review sift-down", done: false }));
     await userEvent.click(screen.getByRole("button", { name: "Tick Gym" }));
     await waitFor(async () => expect((await db.checkins.toArray())[0]).toMatchObject({ done: true, note: "Heaps: review sift-down" }));
+  });
+
+  it("lets you plan tomorrow: shows that day's goals, takes to-dos and notes for it, and blocks ticking until the day", async () => {
+    const c = await addCategory(db, "Studies");
+    await addGoal(db, { category_id: c.id, name: "Gym", start_date: "2026-11-26", target_days: 60 });
+    await addGoal(db, { category_id: c.id, name: "New habit", start_date: "2026-11-29", target_days: 30 });
+    view();
+    expect(await screen.findByText("Gym")).toBeTruthy();
+    expect(screen.queryByText("New habit")).toBeNull(); // starts tomorrow, not shown today
+
+    await userEvent.click(screen.getByRole("button", { name: "Next day" }));
+    expect(await screen.findByRole("heading", { name: /Tomorrow/ })).toBeTruthy();
+    expect(screen.getByText("New habit")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tick Gym" }).hasAttribute("disabled")).toBe(true);
+
+    await userEvent.type(screen.getByPlaceholderText("Add a to-do"), "Pack bag{Enter}");
+    await waitFor(async () => expect((await db.todos.toArray()).find((t) => t.title === "Pack bag")?.date).toBe("2026-11-29"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Note Gym" }));
+    await userEvent.type(screen.getByLabelText("Note for Gym"), "Bring shoes");
+    await userEvent.tab();
+    await waitFor(async () => expect((await db.checkins.get([(await db.goals.toArray()).find((g) => g.name === "Gym")!.id, "2026-11-29"]))).toMatchObject({ note: "Bring shoes", done: false }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Back to today" }));
+    expect(await screen.findByRole("heading", { name: /Today/ })).toBeTruthy();
+    expect(screen.queryByText("New habit")).toBeNull();
+  });
+
+  it("jumps to any date from the date box", async () => {
+    view();
+    const box = (await screen.findByLabelText("Date")) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "2026-11-27" } });
+    expect(await screen.findByRole("heading", { name: /Yesterday/ })).toBeTruthy();
   });
 });

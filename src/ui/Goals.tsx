@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/local";
 import { addCategory, addGoal, moveItem, renameCategory, softDelete } from "../db/repo";
@@ -15,7 +15,9 @@ export function Goals({ today }: { today: ISODate }) {
   const [catName, setCatName] = useState("");
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [start, setStart] = useState(today);
+  const [params] = useSearchParams();
+  const fromLink = params.get("start");
+  const [start, setStart] = useState(fromLink && /^\d{4}-\d\d-\d\d$/.test(fromLink) ? fromLink : today);
   const [days, setDays] = useState("30");
   const [error, setError] = useState("");
   if (!categoriesQ || !goalsQ || !checkinsQ) return <div className="screen"><h1 className="title">Goals</h1></div>; // still loading

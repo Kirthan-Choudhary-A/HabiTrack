@@ -38,4 +38,9 @@ describe("Goals form", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add goal" }));
     await waitFor(async () => expect((await db.goals.toArray())[0]).toMatchObject({ name: "Gym", start_date: "2026-11-28", target_days: 30, reminder_time: null }));
   });
+
+  it("starts the new goal on the day passed in the link (planning from another day)", async () => {
+    render(<MemoryRouter initialEntries={["/goals?start=2026-11-29"]}><Goals today="2026-11-28" /></MemoryRouter>);
+    expect(((await screen.findByLabelText("Start date")) as HTMLInputElement).value).toBe("2026-11-29");
+  });
 });

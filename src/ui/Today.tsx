@@ -2,13 +2,17 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { db } from "../db/local";
 import { addTodo, setCheckin, setNote, setTodoDone } from "../db/repo";
-import { weekdayShort, type ISODate } from "../lib/dates";
+import { addDays, weekdayShort, type ISODate } from "../lib/dates";
 import { accent } from "./accent";
 import { toggleMini } from "./miniWindow";
 import { useTodayData } from "./useTodayData";
 
 export function Today({ today }: { today: ISODate }) {
-  const d = useTodayData(today);
+  const [view, setView] = useState<ISODate | null>(null); // null = follow the real today (rolls over at midnight)
+  const date = view ?? today; // the day being looked at or planned
+  const future = date > today;
+  const d = useTodayData(date);
+  const goTo = (day: ISODate) => setView(day === today ? null : day);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState("");
   const [miniNote, setMiniNote] = useState("");
@@ -20,12 +24,21 @@ export function Today({ today }: { today: ISODate }) {
       return n;
     });
 
+  const label = date === today ? "Today" : date === addDays(today, 1) ? "Tomorrow" : date === addDays(today, -1) ? "Yesterday" : weekdayShort(date);
   const heading = (
     <h1 className="title">
-      Today <small>{new Date(`${today}T12:00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" })}</small>
+      {label} <small>{new Date(`${date}T12:00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" })}</small>
     </h1>
   );
-  if (!d) return <div className="screen">{heading}</div>; // data not loaded yet: show nothing rather than an empty state
+  const dateBar = (
+    <div className="datebar">
+      <button className="btn inline alt" aria-label="Previous day" onClick={() => goTo(addDays(date, -1))}>◀</button>
+      <input className="input" type="date" aria-label="Date" value={date} onChange={(e) => e.target.value && goTo(e.target.value)} />
+      <button className="btn inline alt" aria-label="Next day" onClick={() => goTo(addDays(date, 1))}>▶</button>
+      {date !== today && <button className="btn inline" aria-label="Back to today" onClick={() => setView(null)}>Today</button>}
+    </div>
+  );
+  if (!d) return <div className="screen">{heading}{dateBar}</div>; // data not loaded yet: show nothing rather than an empty state
 
   const toggle = (id: string) =>
     setCollapsed((s) => {
@@ -37,7 +50,8 @@ export function Today({ today }: { today: ISODate }) {
   return (
     <div className="screen">
       {heading}
-      <span className="pill">{d.doneCount} / {d.activeCount} done</span>{" "}
+      {dateBar}
+      <span className="pill">{future ? `${d.activeCount} goals planned` : `${d.doneCount} / ${d.activeCount} done`}</span>{" "}
       <span className="pill hot">overall {d.overall}%</span>{" "}
       <button
         className="btn inline alt desktop-only"
@@ -46,10 +60,11 @@ export function Today({ today }: { today: ISODate }) {
         Mini view
       </button>
       {miniNote && <p className="hint">{miniNote}</p>}
+      {future && <p className="hint">Planning ahead: add to-dos and notes now. Ticking opens on the day.</p>}
 
       <div className="today-cols">
         <section>
-          {d.groups.length === 0 && <p className="hint">No goals running today. Add one under Goals.</p>}
+          {d.groups.length === 0 && <p className="hint">No goals running {date === today ? "today" : "that day"}. <Link to={`/goals?start=${date}`}>Add one</Link>.</p>}
           {d.groups.map(({ category, index, rows }) => (
             <div key={category.id} style={accent(index)}>
               <button className="cat" onClick={() => toggle(category.id)}>
@@ -64,10 +79,11 @@ export function Today({ today }: { today: ISODate }) {
                         className={`box${r.done ? " on" : ""}`}
                         aria-label={`Tick ${r.goal.name}`}
                         aria-pressed={r.done}
-                        onClick={() => setCheckin(db, r.goal.id, today, !r.done)}
+                        disabled={future}
+                        onClick={() => setCheckin(db, r.goal.id, date, !r.done)}
                       />
                       <Link className="name" to={`/goals/${r.goal.id}`}>{r.goal.name}</Link>
-                      <button className="btn inline alt note-btn" aria-label={`Note ${r.goal.name}`} aria-expanded={openNotes.has(r.goal.id)} onClick={() => flipNote(r.goal.id)}>📝</button>
+                      <button className="btn inline alt note-btn" aria-label={`Note ${r.goal.name}`} aria-expanded={openNotes.has(r.goal.id)} onClick={() => flipNote(r.goal.id)}>📝 Note</button>
                       <span className="pill">🔥 {r.streak}</span>
                     </div>
                     <div className="meta">
@@ -78,7 +94,7 @@ export function Today({ today }: { today: ISODate }) {
                       <textarea
                         className="input note-area" aria-label={`Note for ${r.goal.name}`} placeholder="Write something important for today…"
                         defaultValue={r.note} key={r.note}
-                        onBlur={(e) => e.target.value !== r.note && setNote(db, r.goal.id, today, e.target.value)}
+                        onBlur={(e) => e.target.value !== r.note && setNote(db, r.goal.id, date, e.target.value)}
                       />
                     ) : (
                       r.note && <div className="note" onClick={() => flipNote(r.goal.id)}>{r.note}</div>
@@ -91,7 +107,7 @@ export function Today({ today }: { today: ISODate }) {
 
         <section>
           <div className="cat" style={accent(3)}>
-            <span>To-do today</span>
+            <span>To-do {date === today ? "today" : label.toLowerCase()}</span>
             <span>{d.todosDone}/{d.todos.length}</span>
           </div>
           {d.todos.map(({ todo, fromDate }) => (
@@ -100,7 +116,8 @@ export function Today({ today }: { today: ISODate }) {
                 className={`box${todo.done ? " on" : ""}`}
                 aria-label={`Done ${todo.title}`}
                 aria-pressed={todo.done}
-                onClick={() => setTodoDone(db, todo.id, !todo.done, today)}
+                disabled={future}
+                onClick={() => setTodoDone(db, todo.id, !todo.done, date)}
               />
               <span className="name">{todo.title}{fromDate && <span className="tag">from {weekdayShort(fromDate)}</span>}</span>
             </div>
@@ -110,7 +127,7 @@ export function Today({ today }: { today: ISODate }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (!title.trim()) return;
-              addTodo(db, title.trim(), today);
+              addTodo(db, title.trim(), date);
               setTitle("");
             }}
           >

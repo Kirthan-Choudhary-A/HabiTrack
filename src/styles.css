@@ -112,3 +112,9 @@ button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-col
 .note-btn { margin: 0; padding: 2px 8px; }
 .note { margin: 6px 0 0 36px; padding: 6px 8px; background: var(--yellow); border: 2px solid var(--ink); border-radius: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
 .field .input { font-size: 16px; text-transform: none; }
+
+/* day switcher */
+.datebar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.datebar .input { margin-top: 0; width: auto; flex: 1; max-width: 200px; font-size: 16px; }
+.datebar .btn { margin: 0; }
+.box:disabled { opacity: 0.45; cursor: not-allowed; }
