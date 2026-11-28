@@ -26,6 +26,7 @@ export interface Checkin {
   goal_id: string;
   date: ISODate;
   done: boolean;
+  note?: string; // free text for that goal on that day
   updated_at: string;
 }
 

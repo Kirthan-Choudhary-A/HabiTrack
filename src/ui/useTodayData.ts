@@ -5,7 +5,7 @@ import type { ISODate } from "../lib/dates";
 import { activeOn, dayNumber, goalPercent, groupPercent, streak } from "../lib/progress";
 import { todosForToday } from "../lib/rollover";
 
-export interface GoalRow { goal: Goal; done: boolean; pct: number; streak: number; day: number }
+export interface GoalRow { goal: Goal; done: boolean; note: string; pct: number; streak: number; day: number }
 export interface TodayData {
   activeCount: number;
   doneCount: number;
@@ -30,6 +30,7 @@ export function useTodayData(today: ISODate): TodayData | null {
       return [g.id, {
         goal: g,
         done: mine.some((c) => c.date === today && c.done),
+        note: mine.find((c) => c.date === today)?.note ?? "",
         pct: goalPercent(g, mine),
         streak: streak(g, mine, today),
         day: dayNumber(g, today),

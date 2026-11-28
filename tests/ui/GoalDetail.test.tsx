@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/db/local";
-import { addCategory, addGoal, setCheckin } from "../../src/db/repo";
+import { addCategory, addGoal, setCheckin, setNote } from "../../src/db/repo";
 import { GoalDetail } from "../../src/ui/GoalDetail";
 
 const TODAY = "2026-11-28";
@@ -79,5 +79,15 @@ describe("GoalDetail", () => {
     goalId = "does-not-exist";
     view();
     expect(await screen.findByText(/Goal not found/)).toBeTruthy();
+  });
+
+  it("shows earlier notes and saves a note for today", async () => {
+    await setNote(db, goalId, "2026-11-25", "Solved two-sum");
+    view();
+    const earlier = (await screen.findByLabelText("Note for 2026-11-25")) as HTMLTextAreaElement;
+    expect(earlier.value).toBe("Solved two-sum");
+    await userEvent.type(screen.getByLabelText("Note for today"), "Remember Kadane");
+    await userEvent.tab();
+    await waitFor(async () => expect((await db.checkins.get([goalId, TODAY]))?.note).toBe("Remember Kadane"));
   });
 });

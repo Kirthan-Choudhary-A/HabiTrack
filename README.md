@@ -22,6 +22,7 @@ With no `.env`, the app runs **local-only**: everything is stored in the browser
 - **Past days** can be ticked or unticked from the goal's day grid.
 - **At day N** a goal moves to Completed. Restart it (new run, history kept), or archive it. Extend while it is running (the new target must be larger).
 - **To-dos** that are not done roll over to the next day, tagged "from <weekday>".
+- **Notes**: every goal has a note for each day. On Today tap the 📝 button on a goal to write today's note (it saves when you click away and stays shown under the goal); on the goal's page you can edit today's note and any earlier ones. Notes don't affect ticks or percentages.
 - **Mini view** (Windows, wide screens): the "Mini view" button on Today opens a small always-on-top window (Edge/Chrome floating window, or a plain popup if the browser refuses) showing today's goals and to-dos. Ticks there and in the main window update each other live. Press the button again, or close the window, to dismiss it. The main app tab must stay open.
 
 ## Install on your devices

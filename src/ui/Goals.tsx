@@ -17,7 +17,6 @@ export function Goals({ today }: { today: ISODate }) {
   const [categoryId, setCategoryId] = useState("");
   const [start, setStart] = useState(today);
   const [days, setDays] = useState("30");
-  const [reminder, setReminder] = useState("");
   const [error, setError] = useState("");
   if (!categoriesQ || !goalsQ || !checkinsQ) return <div className="screen"><h1 className="title">Goals</h1></div>; // still loading
   const categories = categoriesQ.filter((c) => !c.deleted_at).sort((a, b) => a.sort - b.sort);
@@ -46,11 +45,19 @@ export function Goals({ today }: { today: ISODate }) {
       <h1 className="title">Goals</h1>
 
       <form
+        className="form-row" style={{ marginBottom: 16 }}
+        onSubmit={async (e) => { e.preventDefault(); if (catName.trim()) { await addCategory(db, catName.trim()); setCatName(""); } }}
+      >
+        <input className="input" placeholder="New category" value={catName} onChange={(e) => setCatName(e.target.value)} />
+        <button className="btn inline" type="submit">Add</button>
+      </form>
+
+      <form
         onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim() || !chosen || Number(days) < 1) return;
           try {
-            await addGoal(db, { category_id: chosen, name: name.trim(), start_date: start, target_days: Number(days), reminder_time: reminder || null });
+            await addGoal(db, { category_id: chosen, name: name.trim(), start_date: start, target_days: Number(days) });
             setName("");
             setError("");
           } catch (err) {
@@ -58,26 +65,18 @@ export function Goals({ today }: { today: ISODate }) {
           }
         }}
       >
-        {categories.length === 0 && <p className="hint">Create a category first (e.g. Health), then add goals to it.</p>}
         <input className="input" placeholder="New goal" value={name} onChange={(e) => setName(e.target.value)} />
-        <select className="input" aria-label="Category" value={chosen} onChange={(e) => setCategoryId(e.target.value)}>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        <select className="input" aria-label="Category" value={chosen} disabled={categories.length === 0} onChange={(e) => setCategoryId(e.target.value)}>
+          {categories.length === 0
+            ? <option value="">Create a category first</option>
+            : categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <input className="input" type="date" aria-label="Start date" value={start} onChange={(e) => setStart(e.target.value)} />
         <div className="form-row" style={{ marginTop: 8 }}>
-          <input className="input" style={{ flex: "0 0 84px" }} type="number" min={1} placeholder="Days" aria-label="Days" value={days} onChange={(e) => setDays(e.target.value)} />
-          <input className="input" type="time" aria-label="Reminder" value={reminder} onChange={(e) => setReminder(e.target.value)} />
+          <label className="field">Starts<input className="input" type="date" aria-label="Start date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+          <label className="field narrow">Days<input className="input" type="number" min={1} aria-label="Days" value={days} onChange={(e) => setDays(e.target.value)} /></label>
         </div>
         {error && <p className="error">{error}</p>}
-        <button className="btn" type="submit">Add goal</button>
-      </form>
-
-      <form
-        className="form-row" style={{ marginTop: 16 }}
-        onSubmit={async (e) => { e.preventDefault(); if (catName.trim()) { await addCategory(db, catName.trim()); setCatName(""); } }}
-      >
-        <input className="input" placeholder="New category" value={catName} onChange={(e) => setCatName(e.target.value)} />
-        <button className="btn inline" type="submit">Add</button>
+        <button className="btn" type="submit" disabled={!chosen}>Add goal</button>
       </form>
 
       {categories.map((c, i) => {

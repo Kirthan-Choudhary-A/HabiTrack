@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/local";
-import { archiveGoal, extendGoal, restartGoal, setCheckin, updateGoal } from "../db/repo";
+import { archiveGoal, extendGoal, restartGoal, setCheckin, setNote, updateGoal } from "../db/repo";
 import { addDays, type ISODate } from "../lib/dates";
 import { dayNumber, goalPercent, isCompleted, missedDates, streak, tickedCount } from "../lib/progress";
 
@@ -23,6 +23,8 @@ export function GoalDetail({ today }: { today: ISODate }) {
   const completed = isCompleted(goal, today);
   const editable = goal.status === "active";
   const pct = goalPercent(goal, checkins);
+  const todayNote = checkins.find((c) => c.date === today)?.note ?? "";
+  const earlierNotes = checkins.filter((c) => c.date !== today && c.note?.trim()).sort((a, b) => b.date.localeCompare(a.date));
 
   async function extend() {
     try {
@@ -72,6 +74,22 @@ export function GoalDetail({ today }: { today: ISODate }) {
         })}
       </div>
       <p className="hint">green = ticked · red = missed · yellow = today. Tap a past or today cell to change it.</p>
+
+      <h3 className="sub">Notes</h3>
+      <textarea
+        className="input note-area" aria-label="Note for today" placeholder="Write something important for today…"
+        defaultValue={todayNote} key={todayNote}
+        onBlur={(e) => e.target.value !== todayNote && setNote(db, id, today, e.target.value)}
+      />
+      {earlierNotes.map((c) => (
+        <div key={c.date}>
+          <div className="hint">{c.date}</div>
+          <textarea
+            className="input note-area" aria-label={`Note for ${c.date}`} defaultValue={c.note} key={c.note}
+            onBlur={(e) => e.target.value !== c.note && setNote(db, id, c.date, e.target.value)}
+          />
+        </div>
+      ))}
 
       <div className="card">
         <label htmlFor="rem">Reminder</label>

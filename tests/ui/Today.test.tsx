@@ -67,4 +67,16 @@ describe("Today", () => {
     view();
     expect(await screen.findByText(/No goals running/)).toBeTruthy();
   });
+
+  it("lets you write a note on a goal for today and keeps it when you tick", async () => {
+    const c = await addCategory(db, "Studies");
+    await addGoal(db, { category_id: c.id, name: "Gym", start_date: "2026-11-26", target_days: 60 });
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Note Gym" }));
+    await userEvent.type(screen.getByLabelText("Note for Gym"), "Heaps: review sift-down");
+    await userEvent.tab(); // leaving the box saves it
+    await waitFor(async () => expect((await db.checkins.toArray())[0]).toMatchObject({ date: TODAY, note: "Heaps: review sift-down", done: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Tick Gym" }));
+    await waitFor(async () => expect((await db.checkins.toArray())[0]).toMatchObject({ done: true, note: "Heaps: review sift-down" }));
+  });
 });

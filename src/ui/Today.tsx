@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { db } from "../db/local";
-import { addTodo, setCheckin, setTodoDone } from "../db/repo";
+import { addTodo, setCheckin, setNote, setTodoDone } from "../db/repo";
 import { weekdayShort, type ISODate } from "../lib/dates";
 import { accent } from "./accent";
 import { toggleMini } from "./miniWindow";
@@ -12,6 +12,13 @@ export function Today({ today }: { today: ISODate }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState("");
   const [miniNote, setMiniNote] = useState("");
+  const [openNotes, setOpenNotes] = useState<Set<string>>(new Set());
+  const flipNote = (id: string) =>
+    setOpenNotes((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
 
   const heading = (
     <h1 className="title">
@@ -60,12 +67,22 @@ export function Today({ today }: { today: ISODate }) {
                         onClick={() => setCheckin(db, r.goal.id, today, !r.done)}
                       />
                       <Link className="name" to={`/goals/${r.goal.id}`}>{r.goal.name}</Link>
+                      <button className="btn inline alt note-btn" aria-label={`Note ${r.goal.name}`} aria-expanded={openNotes.has(r.goal.id)} onClick={() => flipNote(r.goal.id)}>📝</button>
                       <span className="pill">🔥 {r.streak}</span>
                     </div>
                     <div className="meta">
                       Day {r.day} of {r.goal.target_days} · {r.pct}%{r.goal.reminder_time && ` · 🔔 ${r.goal.reminder_time}`}
                     </div>
                     <div className="bar"><i style={{ width: `${r.pct}%` }} /></div>
+                    {openNotes.has(r.goal.id) ? (
+                      <textarea
+                        className="input note-area" aria-label={`Note for ${r.goal.name}`} placeholder="Write something important for today…"
+                        defaultValue={r.note} key={r.note}
+                        onBlur={(e) => e.target.value !== r.note && setNote(db, r.goal.id, today, e.target.value)}
+                      />
+                    ) : (
+                      r.note && <div className="note" onClick={() => flipNote(r.goal.id)}>{r.note}</div>
+                    )}
                   </div>
                 ))}
             </div>

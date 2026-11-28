@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HabitDb } from "../../src/db/local";
 import {
-  addCategory, addGoal, addTodo, archiveGoal, extendGoal, moveItem, renameCategory, restartGoal, setCheckin, setTodoDone, softDelete, updateGoal,
+  addCategory, addGoal, addTodo, archiveGoal, extendGoal, moveItem, renameCategory, restartGoal, setCheckin, setNote, setTodoDone, softDelete, updateGoal,
 } from "../../src/db/repo";
 
 let db: HabitDb;
@@ -132,5 +132,16 @@ describe("repo", () => {
     const names = (await db.goals.where("category_id").equals(c1.id).toArray()).sort((x, y) => x.sort - y.sort).map((g) => g.name);
     expect(names).toEqual(["g2", "g1"]);
     expect((await db.goals.get(g1.id))!.updated_at >= g1.updated_at).toBe(true);
+  });
+  it("keeps a note when the goal is ticked or unticked, and the tick when the note changes", async () => {
+    const g = await newGoal();
+    await setNote(db, g.id, "2026-11-26", "Review heaps");
+    expect((await db.checkins.get([g.id, "2026-11-26"]))).toMatchObject({ done: false, note: "Review heaps" });
+    await setCheckin(db, g.id, "2026-11-26", true);
+    expect((await db.checkins.get([g.id, "2026-11-26"]))).toMatchObject({ done: true, note: "Review heaps" });
+    await setNote(db, g.id, "2026-11-26", "Review heaps + tries");
+    expect((await db.checkins.get([g.id, "2026-11-26"]))).toMatchObject({ done: true, note: "Review heaps + tries" });
+    await setCheckin(db, g.id, "2026-11-26", false);
+    expect((await db.checkins.get([g.id, "2026-11-26"]))!.note).toBe("Review heaps + tries");
   });
 });

@@ -102,3 +102,13 @@ button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-col
 .mini-row .name { flex: 1; font-size: 13px; }
 .mini-row .st { font-size: 10px; font-weight: 700; white-space: nowrap; }
 .mini .input { margin-top: 6px; padding: 6px 8px; }
+
+/* labelled form fields, notes */
+.field { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.field.narrow { flex: 0 0 90px; }
+.field .input { flex: none; width: 100%; margin-top: 4px; }
+.sub { margin: 14px 0 0; font-size: 14px; font-weight: 900; text-transform: uppercase; }
+.note-area { min-height: 70px; resize: vertical; font-weight: 600; line-height: 1.4; }
+.note-btn { margin: 0; padding: 2px 8px; }
+.note { margin: 6px 0 0 36px; padding: 6px 8px; background: var(--yellow); border: 2px solid var(--ink); border-radius: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
+.field .input { font-size: 16px; text-transform: none; }

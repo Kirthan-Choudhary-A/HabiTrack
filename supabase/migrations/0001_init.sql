@@ -34,6 +34,7 @@ create table checkins (
   goal_id uuid not null,
   date date not null,
   done boolean not null,
+  note text not null default '',
   updated_at text not null,
   primary key (goal_id, date)
 );

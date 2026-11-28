@@ -32,7 +32,18 @@ export async function addGoal(
 }
 
 export async function setCheckin(db: HabitDb, goal_id: string, date: ISODate, done: boolean): Promise<void> {
-  await db.checkins.put({ goal_id, date, done, updated_at: now() });
+  await db.transaction("rw", db.checkins, async () => {
+    const existing = await db.checkins.get([goal_id, date]);
+    await db.checkins.put({ ...existing, goal_id, date, done, updated_at: now() });
+  });
+}
+
+/** Writes the note for a goal on a day. Creates the day's row (not ticked) if there is none; never changes the tick. */
+export async function setNote(db: HabitDb, goal_id: string, date: ISODate, note: string): Promise<void> {
+  await db.transaction("rw", db.checkins, async () => {
+    const existing = await db.checkins.get([goal_id, date]);
+    await db.checkins.put({ ...existing, goal_id, date, done: existing?.done ?? false, note, updated_at: now() });
+  });
 }
 
 export async function addTodo(db: HabitDb, title: string, date: ISODate): Promise<Todo> {

@@ -29,7 +29,9 @@ export function createSupabaseRemote(client: SupabaseClient): Remote {
     async push(s) {
       for (const t of TABLES) {
         if (!s[t].length) continue;
-        const { error } = await client.from(t).upsert(s[t] as any[], { onConflict: CONFLICT[t] });
+        // Check-ins from before notes existed have no note; send "" so the not-null column accepts them.
+        const rows = t === "checkins" ? s.checkins.map((c) => ({ ...c, note: c.note ?? "" })) : (s[t] as any[]);
+        const { error } = await client.from(t).upsert(rows, { onConflict: CONFLICT[t] });
         if (error) throw error;
       }
     },
