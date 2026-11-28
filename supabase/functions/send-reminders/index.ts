@@ -1,0 +1,51 @@
+// Runs every 5 minutes (pg_cron -> pg_net). Sends a Web Push for each goal whose reminder time just
+// passed and which is not yet ticked today. Deploy: supabase functions deploy send-reminders --use-api
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3";
+import { dueReminders } from "../_shared/due.ts";
+
+const WINDOW_MINUTES = 5;
+
+webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+Deno.serve(async (req) => {
+  if (req.headers.get("x-cron-secret") !== Deno.env.get("CRON_SECRET")) return new Response("forbidden", { status: 403 });
+
+  const since = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10); // covers any time zone's "today"
+  const [goals, subs, checkins] = await Promise.all([
+    db.from("goals").select("*").eq("status", "active").is("deleted_at", null).not("reminder_time", "is", null),
+    db.from("push_subscriptions").select("*"),
+    db.from("checkins").select("user_id, goal_id, date, done").gte("date", since),
+  ]);
+  if (goals.error || subs.error || checkins.error) {
+    return new Response(JSON.stringify(goals.error ?? subs.error ?? checkins.error), { status: 500 });
+  }
+
+  const now = new Date();
+  let sent = 0;
+  for (const sub of subs.data) {
+    const mine = goals.data.filter((g) => g.user_id === sub.user_id);
+    const due = dueReminders({
+      goals: mine,
+      checkins: checkins.data.filter((c) => c.user_id === sub.user_id),
+      now,
+      timeZone: sub.time_zone,
+      windowMinutes: WINDOW_MINUTES,
+    });
+    for (const g of due) {
+      try {
+        await webpush.sendNotification(
+          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          JSON.stringify({ title: g.name, body: "Not ticked yet today", url: "/" }),
+        );
+        sent++;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) await db.from("push_subscriptions").delete().eq("id", sub.id); // device unsubscribed
+        else console.error("push failed", status);
+      }
+    }
+  }
+  return new Response(JSON.stringify({ sent }), { headers: { "content-type": "application/json" } });
+});
