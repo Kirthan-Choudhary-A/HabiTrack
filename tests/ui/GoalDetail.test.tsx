@@ -1,0 +1,53 @@
+import "fake-indexeddb/auto";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { db } from "../../src/db/local";
+import { addCategory, addGoal, setCheckin } from "../../src/db/repo";
+import { GoalDetail } from "../../src/ui/GoalDetail";
+
+const TODAY = "2026-11-28";
+let goalId = "";
+const view = () =>
+  render(
+    <MemoryRouter initialEntries={[`/goals/${goalId}`]}>
+      <Routes><Route path="/goals/:id" element={<GoalDetail today={TODAY} />} /></Routes>
+    </MemoryRouter>,
+  );
+
+beforeEach(async () => {
+  await Promise.all([db.categories.clear(), db.goals.clear(), db.checkins.clear()]);
+  const c = await addCategory(db, "Studies");
+  const g = await addGoal(db, { category_id: c.id, name: "DSA", start_date: "2026-11-24", target_days: 30 });
+  goalId = g.id;
+  await setCheckin(db, g.id, "2026-11-24", true);
+});
+afterEach(cleanup);
+
+describe("GoalDetail", () => {
+  it("shows percent and day count", async () => {
+    view();
+    expect(await screen.findByText("3%")).toBeTruthy(); // 1 of 30
+    expect(screen.getByText(/Day 5 of 30/)).toBeTruthy();
+  });
+  it("lets you tick a missed past day, and never a future day", async () => {
+    view();
+    const past = await screen.findByRole("button", { name: "Day 2 2026-11-25" });
+    await userEvent.click(past);
+    expect(await screen.findByText("7%")).toBeTruthy(); // 2 of 30
+    expect(screen.queryByRole("button", { name: "Day 10 2026-12-03" })).toBeNull();
+  });
+  it("rejects extending to a target that is not larger, accepts a larger one", async () => {
+    view();
+    const input = await screen.findByLabelText("New target (days)");
+    await userEvent.clear(input);
+    await userEvent.type(input, "30");
+    await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(await screen.findByText(/must be above 30/)).toBeTruthy();
+    await userEvent.clear(input);
+    await userEvent.type(input, "45");
+    await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(await screen.findByText(/of 45/)).toBeTruthy();
+  });
+});

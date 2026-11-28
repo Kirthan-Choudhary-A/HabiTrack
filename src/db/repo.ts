@@ -62,3 +62,15 @@ export async function restartGoal(db: HabitDb, id: string, today: ISODate): Prom
   await db.goals.update(r.id, { run_of: id });
   return { ...r, run_of: id };
 }
+
+export async function updateGoal(
+  db: HabitDb,
+  id: string,
+  patch: Partial<Pick<Goal, "name" | "reminder_time" | "category_id">>,
+): Promise<void> {
+  await db.goals.update(id, { ...patch, updated_at: now() });
+}
+
+export async function renameCategory(db: HabitDb, id: string, name: string): Promise<void> {
+  await db.categories.update(id, { name, updated_at: now() });
+}

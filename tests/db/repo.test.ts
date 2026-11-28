@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HabitDb } from "../../src/db/local";
 import {
-  addCategory, addGoal, addTodo, archiveGoal, extendGoal, restartGoal, setCheckin, setTodoDone, softDelete,
+  addCategory, addGoal, addTodo, archiveGoal, extendGoal, renameCategory, restartGoal, setCheckin, setTodoDone, softDelete, updateGoal,
 } from "../../src/db/repo";
 
 let db: HabitDb;
@@ -69,5 +69,18 @@ describe("repo", () => {
     const t = await addTodo(db, "Email sir", "2026-11-28");
     await setTodoDone(db, t.id, true);
     expect((await db.todos.get(t.id))!.done).toBe(true);
+  });
+  it("updates a goal's name and reminder and bumps updated_at", async () => {
+    const g = await newGoal();
+    await new Promise((r) => setTimeout(r, 5));
+    await updateGoal(db, g.id, { name: "Gym 2", reminder_time: "21:00" });
+    const after = (await db.goals.get(g.id))!;
+    expect(after).toMatchObject({ name: "Gym 2", reminder_time: "21:00" });
+    expect(after.updated_at > g.updated_at).toBe(true);
+  });
+  it("renames a category", async () => {
+    const c = await addCategory(db, "Helth");
+    await renameCategory(db, c.id, "Health");
+    expect((await db.categories.get(c.id))!.name).toBe("Health");
   });
 });

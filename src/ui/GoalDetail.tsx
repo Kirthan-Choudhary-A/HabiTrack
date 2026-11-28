@@ -1,3 +1,92 @@
-export function GoalDetail({ today }: { today: string }) {
-  return <div className="screen"><h1 className="title">Goal {today}</h1></div>;
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../db/local";
+import { archiveGoal, extendGoal, restartGoal, setCheckin, updateGoal } from "../db/repo";
+import { addDays, type ISODate } from "../lib/dates";
+import { dayNumber, goalPercent, isCompleted, missedDates, streak, tickedCount } from "../lib/progress";
+
+export function GoalDetail({ today }: { today: ISODate }) {
+  const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const goal = useLiveQuery(() => db.goals.get(id), [id]);
+  const checkins = useLiveQuery(() => db.checkins.where("goal_id").equals(id).toArray(), [id], []);
+  const [target, setTarget] = useState("");
+  const [error, setError] = useState("");
+
+  if (!goal) return <div className="screen"><p className="hint">Goal not found. <Link to="/goals">Back to goals</Link></p></div>;
+
+  const done = new Set(checkins.filter((c) => c.done).map((c) => c.date));
+  const completed = isCompleted(goal, today);
+  const editable = goal.status === "active";
+  const pct = goalPercent(goal, checkins);
+
+  async function extend() {
+    try {
+      await extendGoal(db, id, Number(target));
+      setError("");
+      setTarget("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="screen">
+      <h1 className="title">{goal.name}</h1>
+      <div className="big">{pct}%</div>
+      <p className="hint">
+        Day {dayNumber(goal, today)} of {goal.target_days} · {tickedCount(goal, checkins)} ticked ·{" "}
+        {missedDates(goal, checkins, today).length} missed · 🔥 {streak(goal, checkins, today)}
+        {goal.status === "archived" && " · archived"}{completed && " · completed"}
+      </p>
+
+      <div className="grid">
+        {Array.from({ length: goal.target_days }, (_, i) => {
+          const date = addDays(goal.start_date, i);
+          const state = done.has(date) ? "done" : date === today ? "today" : date < today ? "missed" : "";
+          const tappable = editable && date <= today;
+          return (
+            <button
+              key={date}
+              className={`cell ${state}${tappable ? " tappable" : ""}`}
+              disabled={!tappable}
+              aria-label={tappable ? `Day ${i + 1} ${date}` : undefined}
+              onClick={() => setCheckin(db, id, date, !done.has(date))}
+            />
+          );
+        })}
+      </div>
+      <p className="hint">green = ticked · red = missed · yellow = today. Tap a past or today cell to change it.</p>
+
+      <div className="card">
+        <label htmlFor="rem">Reminder</label>
+        <input
+          id="rem" className="input" style={{ width: "auto", marginTop: 0 }} type="time"
+          value={goal.reminder_time ?? ""}
+          onChange={(e) => updateGoal(db, id, { reminder_time: e.target.value || null })}
+        />
+      </div>
+      <div className="card">Started <span className="pill">{goal.start_date}</span></div>
+
+      {editable && !completed && (
+        <>
+          <div className="form-row">
+            <label htmlFor="tgt" className="hint">New target (days)</label>
+            <input id="tgt" className="input" type="number" min={goal.target_days + 1} value={target} onChange={(e) => setTarget(e.target.value)} />
+          </div>
+          <button className="btn alt" onClick={extend}>Extend</button>
+          {error && <p className="error">{error}</p>}
+        </>
+      )}
+      {editable && completed && (
+        <button className="btn" onClick={async () => { const r = await restartGoal(db, id, today); navigate(`/goals/${r.id}`); }}>
+          Restart
+        </button>
+      )}
+      {editable && (
+        <button className="btn alt" onClick={async () => { await archiveGoal(db, id); navigate("/goals"); }}>Archive</button>
+      )}
+    </div>
+  );
 }
