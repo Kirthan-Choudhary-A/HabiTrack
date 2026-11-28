@@ -104,9 +104,13 @@ The user chose option 1. If push reminders prove unreliable on the iPhone, optio
 - An evening reminder arrives on the iPhone for an unticked goal and does not arrive for a ticked one.
 - Cold start feels instant.
 
+## Visual style (decided by the user)
+
+Neobrutalism: cream background, thick black outlines, hard offset shadows, flat bright colours, heavy uppercase headings. Each category gets its own accent colour (mockup used green, blue, pink; yellow for to-dos and today). Phone: single column with a bottom tab bar (Today / Goals / Progress). Windows: left sidebar, with the to-do list beside the goals. Exact colours, outline thickness and corner radius are the builder's to tune.
+
 ## Left to the builder
 
-- Visual styling, colours and dark mode.
+- Fine-tuning the style above, and whether to add a dark mode.
 - Exact library choices within the architecture above.
 - Reminder job frequency and retry behaviour.
 - Test setup (keep it small: logic for day number, percentage, streak and rollover is the part worth testing).
