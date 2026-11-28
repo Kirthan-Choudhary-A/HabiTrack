@@ -116,3 +116,8 @@ export async function moveItem(db: HabitDb, table: "categories" | "goals", id: s
     for (const [idx, r] of group.entries()) if (r.sort !== idx) await t.update(r.id, { sort: idx, updated_at: stamp });
   });
 }
+
+/** Writes the note for a whole day (replaces that day's text). */
+export async function setDayNote(db: HabitDb, date: ISODate, note: string): Promise<void> {
+  await db.daynotes.put({ date, note, updated_at: now() });
+}

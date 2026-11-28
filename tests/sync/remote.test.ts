@@ -32,13 +32,14 @@ describe("supabase remote pull", () => {
     expect(orders.goals).toEqual(["id"]);
     expect(orders.categories).toEqual(["id"]);
     expect(orders.todos).toEqual(["id"]);
+    expect(orders.daynotes).toEqual(["date"]);
   });
 
   it("uploads check-ins that predate notes with an empty note, so the not-null column accepts them", async () => {
     const upserts: { table: string; rows: any[] }[] = [];
     const client: any = { from: (table: string) => ({ upsert: async (rows: any[]) => { upserts.push({ table, rows }); return { error: null }; } }) };
     await createSupabaseRemote(client).push({
-      categories: [], goals: [], todos: [],
+      categories: [], goals: [], todos: [], daynotes: [],
       checkins: [{ goal_id: "g", date: "2026-11-28", done: true, updated_at: "t" }, { goal_id: "g", date: "2026-11-27", done: true, note: "hi", updated_at: "t" }],
     });
     expect(upserts).toHaveLength(1);

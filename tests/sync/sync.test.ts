@@ -4,7 +4,7 @@ import { HabitDb } from "../../src/db/local";
 import type { Category, Checkin, Goal } from "../../src/db/schema";
 import { syncNow, type Remote, type Snapshot } from "../../src/sync/sync";
 
-const empty = (): Snapshot => ({ categories: [], goals: [], checkins: [], todos: [] });
+const empty = (): Snapshot => ({ categories: [], goals: [], checkins: [], todos: [], daynotes: [] });
 const T1 = "2026-11-28T10:00:00.000Z", T2 = "2026-11-28T11:00:00.000Z";
 const cat = (id: string, o: Partial<Category> = {}): Category => ({ id, name: id, sort: 0, updated_at: T1, deleted_at: null, ...o });
 const goal = (id: string, o: Partial<Goal> = {}): Goal => ({
@@ -28,6 +28,7 @@ function fakeRemote(initial: Partial<Snapshot> = {}) {
       upsert(store.goals, s.goals, (r) => r.id);
       upsert(store.checkins, s.checkins, (r) => r.goal_id + r.date);
       upsert(store.todos, s.todos, (r) => r.id);
+      upsert(store.daynotes, s.daynotes, (r) => r.date);
     },
   };
   return { remote, store, pushes, setOffline: (v: boolean) => { failPull = v; } };
@@ -85,5 +86,14 @@ describe("syncNow", () => {
     f.setOffline(true);
     await expect(syncNow(db, f.remote)).rejects.toThrow("offline");
     expect(await db.categories.count()).toBe(1);
+  });
+  it("syncs day notes by date, and the later edit wins", async () => {
+    await db.daynotes.put({ date: "2026-11-28", note: "mine", updated_at: T2 });
+    await db.daynotes.put({ date: "2026-11-27", note: "old local", updated_at: T1 });
+    const f = fakeRemote({ daynotes: [{ date: "2026-11-28", note: "theirs", updated_at: T1 }, { date: "2026-11-27", note: "newer remote", updated_at: T2 }, { date: "2026-11-26", note: "only remote", updated_at: T1 }] });
+    await syncNow(db, f.remote);
+    expect(f.store.daynotes.find((n) => n.date === "2026-11-28")!.note).toBe("mine");
+    expect((await db.daynotes.get("2026-11-27"))!.note).toBe("newer remote");
+    expect((await db.daynotes.get("2026-11-26"))!.note).toBe("only remote");
   });
 });

@@ -2,10 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Remote, Snapshot } from "./sync";
 
 const PAGE = 1000; // Supabase returns at most 1000 rows per request
-const TABLES = ["categories", "goals", "checkins", "todos"] as const;
+const TABLES = ["categories", "goals", "checkins", "todos", "daynotes"] as const;
 // Paging needs a stable order, or a row updated between two page requests can be skipped.
-const ORDER = { categories: ["id"], goals: ["id"], checkins: ["goal_id", "date"], todos: ["id"] } as const;
-const CONFLICT = { categories: "id", goals: "id", checkins: "goal_id,date", todos: "id" } as const;
+const ORDER = { categories: ["id"], goals: ["id"], checkins: ["goal_id", "date"], todos: ["id"], daynotes: ["date"] } as const;
+const CONFLICT = { categories: "id", goals: "id", checkins: "goal_id,date", todos: "id", daynotes: "date" } as const;
 
 export function createSupabaseRemote(client: SupabaseClient): Remote {
   async function fetchAll(table: (typeof TABLES)[number]) {
@@ -23,8 +23,8 @@ export function createSupabaseRemote(client: SupabaseClient): Remote {
   }
   return {
     async pull() {
-      const [categories, goals, checkins, todos] = await Promise.all(TABLES.map(fetchAll));
-      return { categories, goals, checkins, todos } as Snapshot;
+      const [categories, goals, checkins, todos, daynotes] = await Promise.all(TABLES.map(fetchAll));
+      return { categories, goals, checkins, todos, daynotes } as Snapshot;
     },
     async push(s) {
       for (const t of TABLES) {

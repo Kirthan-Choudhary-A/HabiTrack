@@ -13,6 +13,7 @@ export interface TodayData {
   groups: { category: Category; index: number; rows: GoalRow[] }[];
   todos: { todo: Todo; fromDate: ISODate | null }[];
   todosDone: number;
+  dayNote: string;
 }
 
 /** Everything the Today and Mini screens show. null until the local database has answered (so nothing flashes empty). */
@@ -21,7 +22,8 @@ export function useTodayData(today: ISODate): TodayData | null {
   const goals = useLiveQuery(() => db.goals.toArray(), []);
   const checkins = useLiveQuery(() => db.checkins.toArray(), []);
   const todos = useLiveQuery(() => db.todos.toArray(), []);
-  if (!categories || !goals || !checkins || !todos) return null;
+  const daynotes = useLiveQuery(() => db.daynotes.toArray(), []);
+  if (!categories || !goals || !checkins || !todos || !daynotes) return null;
 
   const active = goals.filter((g) => activeOn(g, today)).sort((a, b) => a.sort - b.sort);
   const rows = new Map<string, GoalRow>(
@@ -51,5 +53,6 @@ export function useTodayData(today: ISODate): TodayData | null {
     groups,
     todos: list,
     todosDone: list.filter((x) => x.todo.done).length,
+    dayNote: daynotes.find((n) => n.date === today)?.note ?? "",
   };
 }

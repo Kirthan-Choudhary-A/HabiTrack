@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HabitDb } from "../../src/db/local";
 import {
-  addCategory, addGoal, addTodo, archiveGoal, extendGoal, moveItem, renameCategory, restartGoal, setCheckin, setNote, setTodoDone, softDelete, updateGoal,
+  addCategory, addGoal, addTodo, archiveGoal, extendGoal, moveItem, renameCategory, restartGoal, setCheckin, setDayNote, setNote, setTodoDone, softDelete, updateGoal,
 } from "../../src/db/repo";
 
 let db: HabitDb;
@@ -143,5 +143,13 @@ describe("repo", () => {
     expect((await db.checkins.get([g.id, "2026-11-26"]))).toMatchObject({ done: true, note: "Review heaps + tries" });
     await setCheckin(db, g.id, "2026-11-26", false);
     expect((await db.checkins.get([g.id, "2026-11-26"]))!.note).toBe("Review heaps + tries");
+  });
+  it("writes a note for a whole day, replacing the previous text for that date only", async () => {
+    await setDayNote(db, "2026-11-28", "Call mom");
+    await setDayNote(db, "2026-11-29", "Pack bag");
+    await setDayNote(db, "2026-11-28", "Call mom + bank");
+    expect(await db.daynotes.count()).toBe(2);
+    expect((await db.daynotes.get("2026-11-28"))!.note).toBe("Call mom + bank");
+    expect((await db.daynotes.get("2026-11-29"))!.note).toBe("Pack bag");
   });
 });

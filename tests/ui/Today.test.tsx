@@ -11,7 +11,7 @@ const TODAY = "2026-11-28"; // a Saturday
 const view = () => render(<MemoryRouter><Today today={TODAY} /></MemoryRouter>);
 
 beforeEach(async () => {
-  await Promise.all([db.categories.clear(), db.goals.clear(), db.checkins.clear(), db.todos.clear()]);
+  await Promise.all([db.categories.clear(), db.goals.clear(), db.checkins.clear(), db.todos.clear(), db.daynotes.clear()]);
 });
 afterEach(cleanup);
 
@@ -111,5 +111,23 @@ describe("Today", () => {
     const box = (await screen.findByLabelText("Date")) as HTMLInputElement;
     fireEvent.change(box, { target: { value: "2026-11-27" } });
     expect(await screen.findByRole("heading", { name: /Yesterday/ })).toBeTruthy();
+  });
+
+  it("has a note for the whole day, even with no goals, and keeps a separate one per day", async () => {
+    view();
+    const box = (await screen.findByLabelText("Note for the day")) as HTMLTextAreaElement;
+    await userEvent.type(box, "Call the bank at 10");
+    await userEvent.tab();
+    await waitFor(async () => expect((await db.daynotes.get(TODAY))?.note).toBe("Call the bank at 10"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Next day" }));
+    const tomorrow = (await screen.findByLabelText("Note for the day")) as HTMLTextAreaElement;
+    expect(tomorrow.value).toBe("");
+    await userEvent.type(tomorrow, "Pack the bag");
+    await userEvent.tab();
+    await waitFor(async () => expect((await db.daynotes.get("2026-11-29"))?.note).toBe("Pack the bag"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Back to today" }));
+    expect(((await screen.findByLabelText("Note for the day")) as HTMLTextAreaElement).value).toBe("Call the bank at 10");
   });
 });

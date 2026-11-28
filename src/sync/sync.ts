@@ -1,8 +1,8 @@
 import type { Table } from "dexie";
 import type { HabitDb } from "../db/local";
-import type { Category, Checkin, Goal, Todo } from "../db/schema";
+import type { Category, Checkin, DayNote, Goal, Todo } from "../db/schema";
 
-export interface Snapshot { categories: Category[]; goals: Goal[]; checkins: Checkin[]; todos: Todo[] }
+export interface Snapshot { categories: Category[]; goals: Goal[]; checkins: Checkin[]; todos: Todo[]; daynotes: DayNote[] }
 export interface Remote { pull(): Promise<Snapshot>; push(s: Snapshot): Promise<void> }
 
 type Row = { updated_at: string };
@@ -42,6 +42,7 @@ export async function syncNow(db: HabitDb, remote: Remote): Promise<void> {
     goals: await merge(db.goals, r.goals, (x) => x.id),
     checkins: await merge(db.checkins, r.checkins, (x) => x.goal_id + "|" + x.date),
     todos: await merge(db.todos, r.todos, (x) => x.id),
+    daynotes: await merge(db.daynotes, r.daynotes, (x) => x.date),
   };
   await remote.push(push);
 }

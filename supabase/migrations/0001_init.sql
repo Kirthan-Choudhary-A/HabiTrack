@@ -49,6 +49,13 @@ create table todos (
   deleted_at text
 );
 
+create table daynotes (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  date date not null primary key,
+  note text not null default '',
+  updated_at text not null
+);
+
 create table push_subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
@@ -63,7 +70,7 @@ create table push_subscriptions (
 do $$
 declare t text;
 begin
-  foreach t in array array['categories', 'goals', 'checkins', 'todos', 'push_subscriptions'] loop
+  foreach t in array array['categories', 'goals', 'checkins', 'todos', 'daynotes', 'push_subscriptions'] loop
     execute format('alter table %I enable row level security', t);
     execute format(
       'create policy "own rows" on %I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())', t);

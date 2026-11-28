@@ -40,7 +40,7 @@ export function useSync(remote: Remote | null) {
       timer = window.setTimeout(run, 2000);
     };
     const onVisible = () => document.visibilityState === "visible" && run();
-    const tables = [db.categories, db.goals, db.checkins, db.todos];
+    const tables = [db.categories, db.goals, db.checkins, db.todos, db.daynotes];
     tables.forEach((t) => {
       t.hook("creating").subscribe(schedule);
       t.hook("updating").subscribe(schedule);

@@ -38,3 +38,10 @@ export interface Todo {
   updated_at: string;
   deleted_at: string | null;
 }
+
+/** A free-text note for a whole day (not tied to a goal). */
+export interface DayNote {
+  date: ISODate;
+  note: string;
+  updated_at: string;
+}

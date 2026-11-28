@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { db } from "../db/local";
-import { addTodo, setCheckin, setNote, setTodoDone } from "../db/repo";
+import { addTodo, setCheckin, setDayNote, setNote, setTodoDone } from "../db/repo";
 import { addDays, weekdayShort, type ISODate } from "../lib/dates";
 import { accent } from "./accent";
 import { toggleMini } from "./miniWindow";
@@ -135,6 +135,15 @@ export function Today({ today }: { today: ISODate }) {
           </form>
         </section>
       </div>
+
+      <section className="daynote" style={accent(1)}>
+        <div className="cat" style={{ cursor: "default" }}><span>Notes · {label}</span></div>
+        <textarea
+          className="input note-area" aria-label="Note for the day" placeholder="Anything important for this day…"
+          defaultValue={d.dayNote} key={`${date}|${d.dayNote}`}
+          onBlur={(e) => e.target.value !== d.dayNote && setDayNote(db, date, e.target.value)}
+        />
+      </section>
     </div>
   );
 }

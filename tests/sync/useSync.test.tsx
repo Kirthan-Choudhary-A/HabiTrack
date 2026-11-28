@@ -6,9 +6,9 @@ import { setCheckin } from "../../src/db/repo";
 import type { Remote, Snapshot } from "../../src/sync/sync";
 import { useSync } from "../../src/sync/useSync";
 
-const empty = (): Snapshot => ({ categories: [], goals: [], checkins: [], todos: [] });
+const empty = (): Snapshot => ({ categories: [], goals: [], checkins: [], todos: [], daynotes: [] });
 beforeEach(async () => {
-  await Promise.all([db.categories.clear(), db.goals.clear(), db.checkins.clear(), db.todos.clear()]);
+  await Promise.all([db.categories.clear(), db.goals.clear(), db.checkins.clear(), db.todos.clear(), db.daynotes.clear()]);
 });
 
 describe("useSync", () => {
