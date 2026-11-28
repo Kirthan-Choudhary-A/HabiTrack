@@ -1,0 +1,21 @@
+import Dexie, { type Table } from "dexie";
+import type { Category, Checkin, Goal, Todo } from "./schema";
+
+export class HabitDb extends Dexie {
+  categories!: Table<Category, string>;
+  goals!: Table<Goal, string>;
+  checkins!: Table<Checkin, [string, string]>;
+  todos!: Table<Todo, string>;
+
+  constructor(name = "habit-tracker") {
+    super(name);
+    this.version(1).stores({
+      categories: "id",
+      goals: "id, category_id",
+      checkins: "[goal_id+date], goal_id",
+      todos: "id, date",
+    });
+  }
+}
+
+export const db = new HabitDb();
