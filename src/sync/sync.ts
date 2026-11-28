@@ -1,0 +1,36 @@
+import type { Table } from "dexie";
+import type { HabitDb } from "../db/local";
+import type { Category, Checkin, Goal, Todo } from "../db/schema";
+
+export interface Snapshot { categories: Category[]; goals: Goal[]; checkins: Checkin[]; todos: Todo[] }
+export interface Remote { pull(): Promise<Snapshot>; push(s: Snapshot): Promise<void> }
+
+type Row = { updated_at: string };
+
+/** Last write wins per row. A soft-deleted row is just a row, so a newer delete wins like any edit. */
+async function merge<T extends Row>(local: Table<T, any>, remoteRows: T[], key: (r: T) => string) {
+  const mine = new Map((await local.toArray()).map((r) => [key(r), r]));
+  const theirs = new Map(remoteRows.map((r) => [key(r), r]));
+  const toPush: T[] = [];
+  const toStore: T[] = [];
+  for (const k of new Set([...mine.keys(), ...theirs.keys()])) {
+    const l = mine.get(k), r = theirs.get(k);
+    if (!r) toPush.push(l!);
+    else if (!l || r.updated_at > l.updated_at) toStore.push(r);
+    else if (l.updated_at > r.updated_at) toPush.push(l);
+  }
+  if (toStore.length) await local.bulkPut(toStore);
+  return toPush;
+}
+
+// ponytail: pulls everything each sync (personal data is tiny); add an updated_at cursor if a pull gets slow.
+export async function syncNow(db: HabitDb, remote: Remote): Promise<void> {
+  const r = await remote.pull();
+  const push: Snapshot = {
+    categories: await merge(db.categories, r.categories, (x) => x.id),
+    goals: await merge(db.goals, r.goals, (x) => x.id),
+    checkins: await merge(db.checkins, r.checkins, (x) => x.goal_id + "|" + x.date),
+    todos: await merge(db.todos, r.todos, (x) => x.id),
+  };
+  await remote.push(push);
+}
