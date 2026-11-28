@@ -47,9 +47,9 @@ export function Goals({ today }: { today: ISODate }) {
         <select className="input" aria-label="Category" value={chosen} onChange={(e) => setCategoryId(e.target.value)}>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
+        <input className="input" type="date" aria-label="Start date" value={start} onChange={(e) => setStart(e.target.value)} />
         <div className="form-row" style={{ marginTop: 8 }}>
-          <input className="input" type="date" aria-label="Start date" value={start} onChange={(e) => setStart(e.target.value)} />
-          <input className="input" type="number" min={1} aria-label="Days" value={days} onChange={(e) => setDays(e.target.value)} />
+          <input className="input" style={{ flex: "0 0 84px" }} type="number" min={1} placeholder="Days" aria-label="Days" value={days} onChange={(e) => setDays(e.target.value)} />
           <input className="input" type="time" aria-label="Reminder" value={reminder} onChange={(e) => setReminder(e.target.value)} />
         </div>
         <button className="btn" type="submit">Add goal</button>

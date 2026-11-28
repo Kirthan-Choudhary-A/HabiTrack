@@ -1,26 +1,33 @@
+import type { Table } from "dexie";
 import type { HabitDb } from "./local";
 import type { Category, Goal, Todo } from "./schema";
 import type { ISODate } from "../lib/dates";
 
 const now = () => new Date().toISOString();
+const nextSort = async (t: Table<{ sort: number }, string>) => (await t.toArray()).reduce((m, r) => Math.max(m, r.sort), -1) + 1;
 
 export async function addCategory(db: HabitDb, name: string): Promise<Category> {
-  const c: Category = { id: crypto.randomUUID(), name, sort: await db.categories.count(), updated_at: now(), deleted_at: null };
-  await db.categories.add(c);
-  return c;
+  // One transaction per add: concurrent adds queue up instead of reading the same max.
+  return db.transaction("rw", db.categories, async () => {
+    const c: Category = { id: crypto.randomUUID(), name, sort: await nextSort(db.categories), updated_at: now(), deleted_at: null };
+    await db.categories.add(c);
+    return c;
+  });
 }
 
 export async function addGoal(
   db: HabitDb,
   input: { category_id: string; name: string; start_date: ISODate; target_days: number; reminder_time?: string | null },
 ): Promise<Goal> {
-  const g: Goal = {
-    id: crypto.randomUUID(), category_id: input.category_id, name: input.name, start_date: input.start_date,
-    target_days: input.target_days, reminder_time: input.reminder_time ?? null, status: "active", run_of: null,
-    sort: await db.goals.count(), updated_at: now(), deleted_at: null,
-  };
-  await db.goals.add(g);
-  return g;
+  return db.transaction("rw", db.goals, async () => {
+    const g: Goal = {
+      id: crypto.randomUUID(), category_id: input.category_id, name: input.name, start_date: input.start_date,
+      target_days: input.target_days, reminder_time: input.reminder_time ?? null, status: "active", run_of: null,
+      sort: await nextSort(db.goals), updated_at: now(), deleted_at: null,
+    };
+    await db.goals.add(g);
+    return g;
+  });
 }
 
 export async function setCheckin(db: HabitDb, goal_id: string, date: ISODate, done: boolean): Promise<void> {

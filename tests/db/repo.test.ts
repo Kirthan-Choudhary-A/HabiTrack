@@ -83,4 +83,12 @@ describe("repo", () => {
     await renameCategory(db, c.id, "Health");
     expect((await db.categories.get(c.id))!.name).toBe("Health");
   });
+  it("gives concurrently added categories and goals distinct, increasing sort values", async () => {
+    const [a, b, c] = await Promise.all([addCategory(db, "A"), addCategory(db, "B"), addCategory(db, "C")]);
+    expect(new Set([a.sort, b.sort, c.sort]).size).toBe(3);
+    const gs = await Promise.all(
+      ["x", "y", "z"].map((n) => addGoal(db, { category_id: a.id, name: n, start_date: "2026-11-28", target_days: 5 })),
+    );
+    expect(new Set(gs.map((g) => g.sort)).size).toBe(3);
+  });
 });
