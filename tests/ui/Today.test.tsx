@@ -1,0 +1,48 @@
+import "fake-indexeddb/auto";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { db } from "../../src/db/local";
+import { addCategory, addGoal, addTodo, setTodoDone } from "../../src/db/repo";
+import { Today } from "../../src/ui/Today";
+
+const TODAY = "2026-11-28"; // a Saturday
+const view = () => render(<MemoryRouter><Today today={TODAY} /></MemoryRouter>);
+
+beforeEach(async () => {
+  await Promise.all([db.categories.clear(), db.goals.clear(), db.checkins.clear(), db.todos.clear()]);
+});
+afterEach(cleanup);
+
+describe("Today", () => {
+  it("lists started goals under their category and ticks one for today", async () => {
+    const c = await addCategory(db, "Health");
+    await addGoal(db, { category_id: c.id, name: "Gym", start_date: "2026-11-26", target_days: 60 });
+    await addGoal(db, { category_id: c.id, name: "Water", start_date: "2026-11-20", target_days: 30 });
+    await addGoal(db, { category_id: c.id, name: "Future", start_date: "2026-12-05", target_days: 30 });
+    view();
+    expect(await screen.findByText("Gym")).toBeTruthy();
+    expect(screen.queryByText("Future")).toBeNull();
+    expect(screen.getByText("0 / 2 done")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Tick Gym" }));
+    expect(await screen.findByText("1 / 2 done")).toBeTruthy();
+    const ticks = await db.checkins.toArray();
+    expect(ticks).toHaveLength(1);
+    expect(ticks[0]).toMatchObject({ date: TODAY, done: true });
+  });
+
+  it("shows an unfinished to-do from an earlier day with its weekday tag, and adds new ones", async () => {
+    await addTodo(db, "Email sir", "2026-11-27");
+    const old = await addTodo(db, "Old done", "2026-11-26");
+    await setTodoDone(db, old.id, true);
+    view();
+    expect(await screen.findByText("Email sir")).toBeTruthy();
+    expect(screen.getByText("from Fri")).toBeTruthy();
+    expect(screen.queryByText("Old done")).toBeNull();
+
+    await userEvent.type(screen.getByPlaceholderText("Add a to-do"), "Buy milk{Enter}");
+    await waitFor(async () => expect((await db.todos.toArray()).find((t) => t.title === "Buy milk")?.date).toBe(TODAY));
+  });
+});
