@@ -26,11 +26,13 @@ describe("Mini", () => {
     expect((await db.checkins.toArray())[0]).toMatchObject({ date: TODAY, done: true });
   });
 
-  it("lists to-dos (carried ones tagged) and adds a new one", async () => {
+  it("lists only today's to-dos (yesterday's unfinished one is not carried over) and adds a new one", async () => {
     await addTodo(db, "Email sir", "2026-11-27");
+    await addTodo(db, "Call bank", TODAY);
     render(<Mini today={TODAY} />);
-    expect(await screen.findByText("Email sir")).toBeTruthy();
-    expect(screen.getByText("from Fri")).toBeTruthy();
+    expect(await screen.findByText("Call bank")).toBeTruthy();
+    expect(screen.queryByText("Email sir")).toBeNull();
+    expect(screen.queryByText(/from Fri/)).toBeNull();
     await userEvent.type(screen.getByPlaceholderText("Add a to-do"), "Buy milk{Enter}");
     await waitFor(async () => expect((await db.todos.toArray()).some((t) => t.title === "Buy milk" && t.date === TODAY)).toBe(true));
   });

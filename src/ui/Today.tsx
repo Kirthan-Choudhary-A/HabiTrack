@@ -12,7 +12,7 @@ export function Today({ today }: { today: ISODate }) {
   const date = view ?? today; // the day being looked at or planned
   const future = date > today;
   const past = date < today; // a finished day: view only
-  const d = useTodayData(date, today);
+  const d = useTodayData(date);
   const goTo = (day: ISODate) => setView(day === today ? null : day);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState("");
@@ -115,16 +115,16 @@ export function Today({ today }: { today: ISODate }) {
             <span>To-do {date === today ? "today" : label.toLowerCase()}</span>
             <span>{d.todosDone}/{d.todos.length}</span>
           </div>
-          {d.todos.map(({ todo, fromDate }) => (
+          {d.todos.map((todo) => (
             <div className="goal todo" key={todo.id}>
               <button
                 className={`box${todo.done ? " on" : ""}`}
                 aria-label={`Done ${todo.title}`}
                 aria-pressed={todo.done}
                 disabled={future || past}
-                onClick={() => setTodoDone(db, todo.id, !todo.done, date)}
+                onClick={() => setTodoDone(db, todo.id, !todo.done)}
               />
-              <span className="name">{todo.title}{fromDate && <span className="tag">from {weekdayShort(fromDate)}</span>}</span>
+              <span className="name">{todo.title}</span>
             </div>
           ))}
           {!past && (

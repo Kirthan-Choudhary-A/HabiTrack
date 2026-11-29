@@ -102,14 +102,6 @@ describe("repo", () => {
     await expect(bad(30.5)).rejects.toThrow();
     await expect(bad(0)).rejects.toThrow();
   });
-  it("completing a carried-over to-do moves it to today so it stays visible", async () => {
-    const t = await addTodo(db, "Call bank", "2026-11-27");
-    await setTodoDone(db, t.id, true, "2026-11-28");
-    expect((await db.todos.get(t.id))!.date).toBe("2026-11-28");
-    const keep = await addTodo(db, "Done today", "2026-11-28");
-    await setTodoDone(db, keep.id, true, "2026-11-28");
-    expect((await db.todos.get(keep.id))!.date).toBe("2026-11-28");
-  });
   it("reorders categories up and down, ignoring moves past the ends", async () => {
     const [a, b, c] = [await addCategory(db, "A"), await addCategory(db, "B"), await addCategory(db, "C")];
     const order = async () => (await db.categories.toArray()).sort((x, y) => x.sort - y.sort).map((x) => x.name);

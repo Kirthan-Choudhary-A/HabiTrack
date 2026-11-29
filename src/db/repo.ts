@@ -52,12 +52,8 @@ export async function addTodo(db: HabitDb, title: string, date: ISODate): Promis
   return t;
 }
 
-export async function setTodoDone(db: HabitDb, id: string, done: boolean, today?: ISODate): Promise<void> {
-  const t = await db.todos.get(id);
-  if (!t) return;
-  const patch: Partial<Todo> = { done, updated_at: now() };
-  if (done && today && t.date < today) patch.date = today; // a carried-over item stays visible once ticked
-  await db.todos.update(id, patch);
+export async function setTodoDone(db: HabitDb, id: string, done: boolean): Promise<void> {
+  await db.todos.update(id, { done, updated_at: now() });
 }
 
 export async function softDelete(db: HabitDb, table: "categories" | "goals" | "todos", id: string): Promise<void> {

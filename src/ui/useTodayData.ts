@@ -3,7 +3,6 @@ import { db } from "../db/local";
 import type { Category, Goal, Todo } from "../db/schema";
 import type { ISODate } from "../lib/dates";
 import { activeOn, dayNumber, goalPercent, groupPercent, streak } from "../lib/progress";
-import { todosForToday } from "../lib/rollover";
 
 export interface GoalRow { goal: Goal; done: boolean; note: string; pct: number; streak: number; day: number }
 export interface TodayData {
@@ -11,13 +10,13 @@ export interface TodayData {
   doneCount: number;
   overall: number;
   groups: { category: Category; index: number; rows: GoalRow[] }[];
-  todos: { todo: Todo; fromDate: ISODate | null }[];
+  todos: Todo[]; // exactly the to-dos made for this day; nothing carries over from other days
   todosDone: number;
   dayNote: string;
 }
 
 /** Everything the Today and Mini screens show. null until the local database has answered (so nothing flashes empty). */
-export function useTodayData(today: ISODate, realToday?: ISODate): TodayData | null {
+export function useTodayData(today: ISODate): TodayData | null {
   const categories = useLiveQuery(() => db.categories.toArray(), []);
   const goals = useLiveQuery(() => db.goals.toArray(), []);
   const checkins = useLiveQuery(() => db.checkins.toArray(), []);
@@ -44,10 +43,7 @@ export function useTodayData(today: ISODate, realToday?: ISODate): TodayData | n
     .sort((a, b) => a.sort - b.sort)
     .map((category, index) => ({ category, index, rows: active.filter((g) => g.category_id === category.id).map((g) => rows.get(g.id)!) }))
     .filter((g) => g.rows.length);
-  // A finished day shows exactly what was on it; carry-over only applies to today and later.
-  const list = realToday && today < realToday
-    ? todos.filter((t) => !t.deleted_at && t.date === today).map((todo) => ({ todo, fromDate: null }))
-    : todosForToday(todos, today);
+  const list = todos.filter((t) => !t.deleted_at && t.date === today);
 
   return {
     activeCount: active.length,
@@ -55,7 +51,7 @@ export function useTodayData(today: ISODate, realToday?: ISODate): TodayData | n
     overall: groupPercent(goals, checkins),
     groups,
     todos: list,
-    todosDone: list.filter((x) => x.todo.done).length,
+    todosDone: list.filter((t) => t.done).length,
     dayNote: daynotes.find((n) => n.date === today)?.note ?? "",
   };
 }

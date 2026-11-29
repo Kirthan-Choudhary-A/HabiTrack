@@ -33,27 +33,30 @@ describe("Today", () => {
     expect(ticks[0]).toMatchObject({ date: TODAY, done: true });
   });
 
-  it("shows an unfinished to-do from an earlier day with its weekday tag, and adds new ones", async () => {
-    await addTodo(db, "Email sir", "2026-11-27");
-    const old = await addTodo(db, "Old done", "2026-11-26");
-    await setTodoDone(db, old.id, true);
+  it("adds a to-do for the day being looked at", async () => {
     view();
-    expect(await screen.findByText("Email sir")).toBeTruthy();
-    expect(screen.getByText("from Fri")).toBeTruthy();
-    expect(screen.queryByText("Old done")).toBeNull();
-
-    await userEvent.type(screen.getByPlaceholderText("Add a to-do"), "Buy milk{Enter}");
+    await userEvent.type(await screen.findByPlaceholderText("Add a to-do"), "Buy milk{Enter}");
     await waitFor(async () => expect((await db.todos.toArray()).find((t) => t.title === "Buy milk")?.date).toBe(TODAY));
   });
 
-  it("keeps a carried-over to-do visible, and counted, after it is ticked", async () => {
-    await addTodo(db, "Call bank", "2026-11-27");
+  it("to-dos stay on the day they were made for: an unfinished one is not carried into the next day", async () => {
+    await addTodo(db, "hack", "2026-11-27"); // yesterday, never done
+    await addTodo(db, "today thing", TODAY);
     view();
-    await userEvent.click(await screen.findByRole("button", { name: "Done Call bank" }));
-    // the database write lands a moment after the click, so wait for it instead of reading the old button
-    await waitFor(() => expect(screen.getByRole("button", { name: "Done Call bank" }).getAttribute("aria-pressed")).toBe("true"));
-    await waitFor(() => expect(screen.getByText("1/1")).toBeTruthy());
+    expect(await screen.findByText("today thing")).toBeTruthy();
+    expect(screen.queryByText("hack")).toBeNull(); // not carried into today
+    expect(screen.queryByText(/from Fri/)).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next day" }));
+    await screen.findByLabelText("Note for the day");
+    expect(screen.queryByText("hack")).toBeNull(); // nor into tomorrow
+    expect(screen.queryByText("today thing")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Back to today" }));
+    await userEvent.click(screen.getByRole("button", { name: "Previous day" }));
+    expect(await screen.findByText("hack")).toBeTruthy(); // still there, on its own day
   });
+
 
   it("does not flash the empty-state hint or 0 counts before the data has loaded", async () => {
     const c = await addCategory(db, "Health");

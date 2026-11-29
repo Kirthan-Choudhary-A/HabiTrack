@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { db } from "../db/local";
 import { addTodo, setCheckin, setTodoDone } from "../db/repo";
-import { weekdayShort, type ISODate } from "../lib/dates";
+import type { ISODate } from "../lib/dates";
 import { accent } from "./accent";
 import { useTodayData } from "./useTodayData";
 
@@ -39,15 +39,15 @@ export function Mini({ today }: { today: ISODate }) {
 
       <section style={accent(3)}>
         <div className="mini-cat">To-do {d.todosDone}/{d.todos.length}</div>
-        {d.todos.map(({ todo, fromDate }) => (
+        {d.todos.map((todo) => (
           <div className="mini-row" key={todo.id}>
             <button
               className={`box${todo.done ? " on" : ""}`}
               aria-label={`Done ${todo.title}`}
               aria-pressed={todo.done}
-              onClick={() => setTodoDone(db, todo.id, !todo.done, today)}
+              onClick={() => setTodoDone(db, todo.id, !todo.done)}
             />
-            <span className="name">{todo.title}{fromDate && <span className="tag">from {weekdayShort(fromDate)}</span>}</span>
+            <span className="name">{todo.title}</span>
           </div>
         ))}
         <form
