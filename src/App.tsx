@@ -12,12 +12,14 @@ import { createSupabaseRemote } from "./sync/remote";
 import { supabase } from "./sync/supabase";
 import { useSync } from "./sync/useSync";
 import { useToday } from "./lib/useToday";
+import { useFreshStart } from "./db/useFreshStart";
 
 function Shell({ session }: { session: Session | null }) {
   const today = useToday();
   const signedIn = !!session;
   const remote = useMemo(() => (supabase && signedIn ? createSupabaseRemote(supabase) : null), [signedIn]);
-  const { status, syncNow } = useSync(remote);
+  const freshStartDone = useFreshStart(remote); // one-time clean slate; sync waits until it has finished
+  const { status, syncNow } = useSync(freshStartDone ? remote : null);
   return (
     <div className="layout">
       <nav className="nav">
