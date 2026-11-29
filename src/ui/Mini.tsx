@@ -19,7 +19,6 @@ export function Mini({ today }: { today: ISODate }) {
         <span className="pill hot">{d.overall}%</span>
       </header>
 
-      {d.groups.length === 0 && <p className="hint">No goals running today.</p>}
       {d.groups.map(({ category, index, rows }) => (
         <section key={category.id} style={accent(index)}>
           <div className="mini-cat">{category.name}</div>

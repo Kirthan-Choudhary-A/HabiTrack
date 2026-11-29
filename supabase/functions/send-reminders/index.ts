@@ -1,5 +1,5 @@
-// Runs every 5 minutes (pg_cron -> pg_net). Sends a Web Push for each goal whose reminder time just
-// passed and which is not yet ticked today. Deploy: supabase functions deploy send-reminders --use-api
+// Runs every 5 minutes (pg_cron -> pg_net). At the end of the day (21:00 in each device's time zone) it sends ONE
+// Web Push per device listing the goals that are not ticked yet today. Deploy: supabase functions deploy send-reminders --use-api
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3";
 import { dueReminders } from "../_shared/due.ts";
@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
 
   const since = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10); // covers any time zone's "today"
   const [goals, subs, checkins] = await Promise.all([
-    db.from("goals").select("*").eq("status", "active").is("deleted_at", null).not("reminder_time", "is", null),
+    db.from("goals").select("*").eq("status", "active").is("deleted_at", null),
     db.from("push_subscriptions").select("*"),
     db.from("checkins").select("user_id, goal_id, date, done").gte("date", since),
   ]);
@@ -33,18 +33,21 @@ Deno.serve(async (req) => {
       timeZone: sub.time_zone,
       windowMinutes: WINDOW_MINUTES,
     });
-    for (const g of due) {
-      try {
-        await webpush.sendNotification(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          JSON.stringify({ title: g.name, body: "Not ticked yet today", url: "/" }),
-        );
-        sent++;
-      } catch (e) {
-        const status = (e as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) await db.from("push_subscriptions").delete().eq("id", sub.id); // device unsubscribed
-        else console.error("push failed", status);
-      }
+    if (!due.length) continue;
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        JSON.stringify({
+          title: due.length === 1 ? due[0].name : `${due.length} goals not done yet`,
+          body: due.length === 1 ? "Not ticked yet today" : due.map((g) => g.name).join(", "),
+          url: "/",
+        }),
+      );
+      sent++;
+    } catch (e) {
+      const status = (e as { statusCode?: number }).statusCode;
+      if (status === 404 || status === 410) await db.from("push_subscriptions").delete().eq("id", sub.id); // device unsubscribed
+      else console.error("push failed", status);
     }
   }
   return new Response(JSON.stringify({ sent }), { headers: { "content-type": "application/json" } });

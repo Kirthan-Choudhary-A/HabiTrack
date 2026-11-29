@@ -40,4 +40,11 @@ describe("Mini", () => {
     expect(screen.queryByText("0 / 0")).toBeNull();
     expect(await screen.findByText("Gym")).toBeTruthy();
   });
+
+  it("shows no 'No goals running' sentence when nothing is running", async () => {
+    await db.goals.clear();
+    render(<Mini today={TODAY} />);
+    await screen.findByText("To-do 0/0");
+    expect(screen.queryByText(/No goals running/)).toBeNull();
+  });
 });

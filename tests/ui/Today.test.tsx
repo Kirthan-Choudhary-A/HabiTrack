@@ -63,10 +63,6 @@ describe("Today", () => {
     expect(screen.queryByText("0 / 0 done")).toBeNull();
     expect(await screen.findByText("Gym")).toBeTruthy();
   });
-  it("shows the empty-state hint once loaded when there are no goals", async () => {
-    view();
-    expect(await screen.findByText(/No goals running/)).toBeTruthy();
-  });
 
   it("lets you write a note on a goal for today and keeps it when you tick", async () => {
     const c = await addCategory(db, "Studies");
@@ -129,5 +125,22 @@ describe("Today", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Back to today" }));
     expect(((await screen.findByLabelText("Note for the day")) as HTMLTextAreaElement).value).toBe("Call the bank at 10");
+  });
+
+  it("shows no 'No goals running' sentence or Add-one link when nothing is running", async () => {
+    view();
+    await screen.findByLabelText("Note for the day"); // the screen has loaded
+    expect(screen.queryByText(/No goals running/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add one" })).toBeNull();
+  });
+
+  it("does not show a reminder time on goals (reminders are automatic at the end of the day)", async () => {
+    const c = await addCategory(db, "Health");
+    const g = await addGoal(db, { category_id: c.id, name: "Gym", start_date: "2026-11-26", target_days: 60 });
+    await db.goals.update(g.id, { reminder_time: "21:00" }); // data from before this change
+    view();
+    await screen.findByText("Gym");
+    expect(screen.queryByText(/🔔/)).toBeNull();
+    expect(screen.queryByText(/21:00/)).toBeNull();
   });
 });

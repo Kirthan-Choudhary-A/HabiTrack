@@ -64,7 +64,6 @@ export function Today({ today }: { today: ISODate }) {
 
       <div className="today-cols">
         <section>
-          {d.groups.length === 0 && <p className="hint">No goals running {date === today ? "today" : "that day"}. <Link to={`/goals?start=${date}`}>Add one</Link>.</p>}
           {d.groups.map(({ category, index, rows }) => (
             <div key={category.id} style={accent(index)}>
               <button className="cat" onClick={() => toggle(category.id)}>
@@ -87,7 +86,7 @@ export function Today({ today }: { today: ISODate }) {
                       <span className="pill">🔥 {r.streak}</span>
                     </div>
                     <div className="meta">
-                      Day {r.day} of {r.goal.target_days} · {r.pct}%{r.goal.reminder_time && ` · 🔔 ${r.goal.reminder_time}`}
+                      Day {r.day} of {r.goal.target_days} · {r.pct}%
                     </div>
                     <div className="bar"><i style={{ width: `${r.pct}%` }} /></div>
                     {openNotes.has(r.goal.id) ? (

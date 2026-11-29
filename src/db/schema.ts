@@ -14,7 +14,7 @@ export interface Goal {
   name: string;
   start_date: ISODate;
   target_days: number;
-  reminder_time: string | null; // "HH:mm"
+  reminder_time: string | null; // unused: reminders are automatic at the end of the day (kept so old data still loads)
   status: "active" | "archived";
   run_of: string | null;
   sort: number;

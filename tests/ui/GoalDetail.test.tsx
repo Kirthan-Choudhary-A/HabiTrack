@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/db/local";
-import { addCategory, addGoal, setCheckin, setNote } from "../../src/db/repo";
+import { addCategory, addGoal, setCheckin } from "../../src/db/repo";
 import { GoalDetail } from "../../src/ui/GoalDetail";
 
 const TODAY = "2026-11-28";
@@ -81,15 +81,6 @@ describe("GoalDetail", () => {
     expect(await screen.findByText(/Goal not found/)).toBeTruthy();
   });
 
-  it("shows earlier notes and saves a note for today", async () => {
-    await setNote(db, goalId, "2026-11-25", "Solved two-sum");
-    view();
-    const earlier = (await screen.findByLabelText("Note for 2026-11-25")) as HTMLTextAreaElement;
-    expect(earlier.value).toBe("Solved two-sum");
-    await userEvent.type(screen.getByLabelText("Note for today"), "Remember Kadane");
-    await userEvent.tab();
-    await waitFor(async () => expect((await db.checkins.get([goalId, TODAY]))?.note).toBe("Remember Kadane"));
-  });
 
   it("deletes the goal after confirming and returns to the goals list; cancel keeps it", async () => {
     view();
@@ -106,5 +97,15 @@ describe("GoalDetail", () => {
     await db.goals.update(goalId, { deleted_at: "2026-11-28T10:00:00.000Z" });
     view();
     expect(await screen.findByText(/Goal not found/)).toBeTruthy();
+  });
+
+  it("has no colour legend line, no notes section and no reminder-time field", async () => {
+    view();
+    await screen.findByText("DSA", { selector: "h1" });
+    expect(screen.queryByText(/green = ticked/)).toBeNull();
+    expect(screen.queryByText(/Tap a past or today cell/)).toBeNull();
+    expect(screen.queryByLabelText("Note for today")).toBeNull();
+    expect(screen.queryByText("Notes")).toBeNull();
+    expect(screen.queryByLabelText("Reminder")).toBeNull();
   });
 });

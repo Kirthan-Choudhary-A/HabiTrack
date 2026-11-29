@@ -1,6 +1,6 @@
 # Habits
 
-A personal habit tracker: goals that run for N days, grouped into your own categories, a Today checklist, a daily to-do list, per-goal reminders and progress percentages. Neobrutalist style. Works offline and runs on iPhone and Windows as an installable web app.
+A personal habit tracker: goals that run for N days, grouped into your own categories, a Today checklist, a daily to-do list, an automatic end-of-day reminder and progress percentages. Neobrutalist style. Works offline and runs on iPhone and Windows as an installable web app.
 
 
 ## Run it
@@ -22,9 +22,9 @@ With no `.env`, the app runs **local-only**: everything is stored in the browser
 - **At day N** a goal moves to Completed. Restart it (new run, history kept), or archive it. Extend while it is running (the new target must be larger).
 - **To-dos** that are not done roll over to the next day, tagged "from <weekday>".
 - **Category views and delete**: on Goals, the **All / Health / Studies…** tabs show one category's goals at a time (new goals start in the open category). Every goal can be edited (opens its page) or deleted from the list or its own page; a whole category can be deleted together with its goals. Deleting asks first and syncs like any other change.
-- **Notes**: every goal has a note for each day. On Today tap the 📝 button on a goal to write today's note (it saves when you click away and stays shown under the goal); on the goal's page you can edit today's note and any earlier ones. Notes don't affect ticks or percentages.
+- **Notes**: every goal has a note for each day. On Today tap the 📝 Note button on a goal to write that day's note (it saves when you click away and stays shown under the goal). Notes don't affect ticks or percentages.
 - **Day note**: Today (and any other day you switch to) has a "Notes" box at the bottom for anything important about that day, separate from the per-goal notes. It saves when you click away.
-- **Planning ahead**: on Today, the ◀ ▶ buttons and the date box switch to another day. Tomorrow shows the goals that start or run then; you can add to-dos and write notes for it. Ticking is disabled for future days and opens on the day. "Add one" (when a day has no goals) opens the goal form with that day as the start date.
+- **Planning ahead**: on Today, the ◀ ▶ buttons and the date box switch to another day. Tomorrow shows the goals that start or run then; you can add to-dos and write notes for it. Ticking is disabled for future days and opens on the day. Goals opened from a link with `?start=YYYY-MM-DD` start on that day.
 - **Mini view** (Windows, wide screens): the "Mini view" button on Today opens a small always-on-top window (Edge/Chrome floating window, or a plain popup if the browser refuses) showing today's goals and to-dos. Ticks there and in the main window update each other live. Press the button again, or close the window, to dismiss it. The main app tab must stay open.
 
 ## Install on your devices
