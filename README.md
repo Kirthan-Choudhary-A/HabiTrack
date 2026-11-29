@@ -1,6 +1,6 @@
 # Habits
 
-A personal habit tracker: goals that run for N days, grouped into your own categories, a Today checklist, a daily to-do list, an automatic end-of-day reminder and progress percentages. Neobrutalist style. Works offline and runs on iPhone and Windows as an installable web app.
+A personal habit tracker: goals that run for N days, grouped into your own categories, a Today checklist, a daily to-do list, an automatic end-of-day reminder and progress percentages. Neobrutalist style. Works offline and runs on Windows as an installable web app (Edge or Chrome).
 
 
 ## Run it
@@ -27,12 +27,11 @@ With no `.env`, the app runs **local-only**: everything is stored in the browser
 - **Planning ahead**: on Today, the ◀ ▶ buttons and the date box switch to another day. Tomorrow shows the goals that start or run then; you can add to-dos and write notes for it. Ticking is disabled for future days and opens on the day. Goals opened from a link with `?start=YYYY-MM-DD` start on that day.
 - **Mini view** (Windows, wide screens): the "Mini view" button on Today opens a small always-on-top window (Edge/Chrome floating window, or a plain popup if the browser refuses) showing today's goals and to-dos. Ticks there and in the main window update each other live. Press the button again, or close the window, to dismiss it. The main app tab must stay open.
 
-## Install on your devices
+## Install on Windows
 
-- **Windows**: open the site in Edge or Chrome and use "Install app".
-- **iPhone**: open the site in Safari, Share → **Add to Home Screen**, then open it from the home screen. Allow notifications inside the installed app (Settings → Enable notifications).
+Open the hosted site in **Edge** (or Chrome) and choose **Settings and more (…) → Apps → Install this site as an app** (Chrome: the install icon in the address bar). It then opens in its own window, works offline, and you can pin it to the taskbar. In the app open **Settings → Enable notifications** and allow them; the end-of-day reminder arrives as a Windows notification. The browser must be running (Edge keeps running in the background by default) and Windows Focus assist / Do not disturb can hold notifications back.
 
-iOS can clear a web app's offline storage when the phone is low on space, and does no background sync, so the app syncs when you open it. The cloud copy is the source of truth.
+This project targets Windows only; there is no iPhone setup.
 
 ## Cloud sync and reminders (Supabase)
 
@@ -47,12 +46,12 @@ Docker is not needed for any of this.
 
 **Free-tier note:** Supabase pauses free projects after about a week of inactivity. Daily use and the reminder job should keep it awake; if the app ever stops syncing, check the dashboard and resume the project.
 
-## Acceptance checklist (run once sync is live)
+## Acceptance checklist (run once the hosted site has its keys)
 
-- 10+ goals in 3+ categories ticked on iPhone appear on Windows after sync, and the reverse.
-- Phone in airplane mode opens the app and ticks a goal; it syncs when back online.
+- Sign in on the hosted site; a goal, tick, note and to-do show up in Supabase's Table Editor after "Sync now".
+- Turn the network off in the installed app: it still opens and today's goals can be ticked; they sync when back online.
 - Skipping a day changes nothing about the count; percentage equals ticks ÷ N.
-- An evening reminder arrives on the iPhone for an unticked goal and not for a ticked one.
+- After enabling notifications, a test request to the reminder function (`?test`) shows a Windows notification; at 21:00 an unticked goal is listed in one notification and a fully ticked day sends none.
 - Cold start feels instant.
 
-Verified so far (local-only, in Edge): all screens at phone and desktop widths, ticking, to-dos, goal grid editing, offline load of the production build with a persisted tick and a deep link.
+Verified so far (local-only, in Edge): all screens at phone and desktop widths, ticking, to-dos, notes, planning ahead, view-only past days, offline load of the production build with a persisted tick and a deep link.
