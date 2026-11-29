@@ -50,9 +50,9 @@ describe("Today", () => {
     await addTodo(db, "Call bank", "2026-11-27");
     view();
     await userEvent.click(await screen.findByRole("button", { name: "Done Call bank" }));
-    const box = await screen.findByRole("button", { name: "Done Call bank" });
-    expect(box.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText("1/1")).toBeTruthy();
+    // the database write lands a moment after the click, so wait for it instead of reading the old button
+    await waitFor(() => expect(screen.getByRole("button", { name: "Done Call bank" }).getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(screen.getByText("1/1")).toBeTruthy());
   });
 
   it("does not flash the empty-state hint or 0 counts before the data has loaded", async () => {
