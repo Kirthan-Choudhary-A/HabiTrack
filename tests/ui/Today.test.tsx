@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/db/local";
-import { addCategory, addGoal, addTodo, setTodoDone } from "../../src/db/repo";
+import { addCategory, addGoal, addTodo, setCheckin, setDayNote, setNote, setTodoDone } from "../../src/db/repo";
 import { Today } from "../../src/ui/Today";
 
 const TODAY = "2026-11-28"; // a Saturday
@@ -142,5 +142,43 @@ describe("Today", () => {
     await screen.findByText("Gym");
     expect(screen.queryByText(/🔔/)).toBeNull();
     expect(screen.queryByText(/21:00/)).toBeNull();
+  });
+
+  it("a past day is view-only: it shows what was done, and nothing on it can be changed", async () => {
+    const c = await addCategory(db, "Health");
+    const g = await addGoal(db, { category_id: c.id, name: "Gym", start_date: "2026-11-20", target_days: 60 });
+    await setCheckin(db, g.id, "2026-11-27", true);
+    await setNote(db, g.id, "2026-11-27", "Leg day");
+    await setDayNote(db, "2026-11-27", "Busy day");
+    await addTodo(db, "Pay rent", "2026-11-27");
+    await addTodo(db, "Old item", "2026-11-25"); // unfinished from earlier: not part of that day
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Previous day" }));
+
+    const box = await screen.findByRole("button", { name: "Tick Gym" });
+    expect(box.hasAttribute("disabled")).toBe(true);
+    expect(box.getAttribute("aria-pressed")).toBe("true"); // shows it was done
+    await userEvent.click(box);
+    expect((await db.checkins.get([g.id, "2026-11-27"]))!.done).toBe(true); // unchanged
+
+    expect(screen.getByText("Leg day")).toBeTruthy(); // the goal's note is visible...
+    expect(screen.queryByRole("button", { name: "Note Gym" })).toBeNull(); // ...but cannot be edited
+    expect((screen.getByLabelText("Note for the day") as HTMLTextAreaElement).readOnly).toBe(true);
+    expect(screen.getByText("view only")).toBeTruthy();
+
+    expect(screen.getByText("Pay rent")).toBeTruthy();
+    expect(screen.queryByText("Old item")).toBeNull();
+    expect(screen.getByRole("button", { name: "Done Pay rent" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByPlaceholderText("Add a to-do")).toBeNull();
+  });
+
+  it("today itself stays fully editable", async () => {
+    const c = await addCategory(db, "Health");
+    await addGoal(db, { category_id: c.id, name: "Gym", start_date: "2026-11-20", target_days: 60 });
+    view();
+    const box = await screen.findByRole("button", { name: "Tick Gym" });
+    expect(box.hasAttribute("disabled")).toBe(false);
+    expect(screen.getByPlaceholderText("Add a to-do")).toBeTruthy();
+    expect(screen.queryByText("view only")).toBeNull();
   });
 });

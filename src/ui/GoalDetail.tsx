@@ -59,7 +59,7 @@ export function GoalDetail({ today }: { today: ISODate }) {
         {Array.from({ length: goal.target_days }, (_, i) => {
           const date = addDays(goal.start_date, i);
           const state = done.has(date) ? "done" : date === today ? "today" : date < today ? "missed" : "";
-          const tappable = editable && date <= today;
+          const tappable = editable && date === today; // finished days are view-only
           return (
             <button
               key={date}

@@ -18,7 +18,7 @@ With no `.env`, the app runs **local-only**: everything is stored in the browser
 
 - **Percentage** = ticked days ÷ N (rounded). Category and overall = total ticks ÷ total N over non-archived goals.
 - **Missed day**: logged and shown red; the goal keeps going. Nothing ever restarts.
-- **Past days** can be ticked or unticked from the goal's day grid.
+- **Only today can be changed.** A finished day is view-only: you can look at it (ticks, notes, to-dos) from Today with ◀, but nothing on it can be ticked, unticked or edited. Future days accept to-dos and notes only.
 - **At day N** a goal moves to Completed. Restart it (new run, history kept), or archive it. Extend while it is running (the new target must be larger).
 - **To-dos** that are not done roll over to the next day, tagged "from <weekday>".
 - **Category views and delete**: on Goals, the **All / Health / Studies…** tabs show one category's goals at a time (new goals start in the open category). Every goal can be edited (opens its page) or deleted from the list or its own page; a whole category can be deleted together with its goals. Deleting asks first and syncs like any other change.

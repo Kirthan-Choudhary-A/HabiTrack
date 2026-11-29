@@ -17,7 +17,7 @@ export interface TodayData {
 }
 
 /** Everything the Today and Mini screens show. null until the local database has answered (so nothing flashes empty). */
-export function useTodayData(today: ISODate): TodayData | null {
+export function useTodayData(today: ISODate, realToday?: ISODate): TodayData | null {
   const categories = useLiveQuery(() => db.categories.toArray(), []);
   const goals = useLiveQuery(() => db.goals.toArray(), []);
   const checkins = useLiveQuery(() => db.checkins.toArray(), []);
@@ -44,7 +44,10 @@ export function useTodayData(today: ISODate): TodayData | null {
     .sort((a, b) => a.sort - b.sort)
     .map((category, index) => ({ category, index, rows: active.filter((g) => g.category_id === category.id).map((g) => rows.get(g.id)!) }))
     .filter((g) => g.rows.length);
-  const list = todosForToday(todos, today);
+  // A finished day shows exactly what was on it; carry-over only applies to today and later.
+  const list = realToday && today < realToday
+    ? todos.filter((t) => !t.deleted_at && t.date === today).map((todo) => ({ todo, fromDate: null }))
+    : todosForToday(todos, today);
 
   return {
     activeCount: active.length,

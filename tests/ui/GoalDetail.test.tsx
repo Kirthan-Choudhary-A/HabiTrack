@@ -31,12 +31,13 @@ describe("GoalDetail", () => {
     expect(await screen.findByText("3%")).toBeTruthy(); // 1 of 30
     expect(screen.getByText(/Day 5 of 30/)).toBeTruthy();
   });
-  it("lets you tick a missed past day, and never a future day", async () => {
+  it("only lets you change today's cell: past days are locked and future days are not available", async () => {
     view();
-    const past = await screen.findByRole("button", { name: "Day 2 2026-11-25" });
-    await userEvent.click(past);
+    await screen.findByText("DSA", { selector: "h1" });
+    expect(screen.queryByRole("button", { name: "Day 2 2026-11-25" })).toBeNull(); // a past day
+    expect(screen.queryByRole("button", { name: "Day 10 2026-12-03" })).toBeNull(); // a future day
+    await userEvent.click(screen.getByRole("button", { name: "Day 5 2026-11-28" })); // today
     expect(await screen.findByText("7%")).toBeTruthy(); // 2 of 30
-    expect(screen.queryByRole("button", { name: "Day 10 2026-12-03" })).toBeNull();
   });
   it("rejects extending to a target that is not larger, accepts a larger one", async () => {
     view();

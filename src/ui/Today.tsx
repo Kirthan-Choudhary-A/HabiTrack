@@ -11,7 +11,8 @@ export function Today({ today }: { today: ISODate }) {
   const [view, setView] = useState<ISODate | null>(null); // null = follow the real today (rolls over at midnight)
   const date = view ?? today; // the day being looked at or planned
   const future = date > today;
-  const d = useTodayData(date);
+  const past = date < today; // a finished day: view only
+  const d = useTodayData(date, today);
   const goTo = (day: ISODate) => setView(day === today ? null : day);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState("");
@@ -53,6 +54,7 @@ export function Today({ today }: { today: ISODate }) {
       {dateBar}
       <span className="pill">{future ? `${d.activeCount} goals planned` : `${d.doneCount} / ${d.activeCount} done`}</span>{" "}
       <span className="pill hot">overall {d.overall}%</span>{" "}
+      {past && <span className="pill">view only</span>}{" "}
       <button
         className="btn inline alt desktop-only"
         onClick={async () => setMiniNote((await toggleMini()) === "blocked" ? "Allow pop-ups for this site to open the mini view." : "")}
@@ -78,25 +80,27 @@ export function Today({ today }: { today: ISODate }) {
                         className={`box${r.done ? " on" : ""}`}
                         aria-label={`Tick ${r.goal.name}`}
                         aria-pressed={r.done}
-                        disabled={future}
+                        disabled={future || past}
                         onClick={() => setCheckin(db, r.goal.id, date, !r.done)}
                       />
                       <Link className="name" to={`/goals/${r.goal.id}`}>{r.goal.name}</Link>
-                      <button className="btn inline alt note-btn" aria-label={`Note ${r.goal.name}`} aria-expanded={openNotes.has(r.goal.id)} onClick={() => flipNote(r.goal.id)}>📝 Note</button>
+                      {!past && (
+                        <button className="btn inline alt note-btn" aria-label={`Note ${r.goal.name}`} aria-expanded={openNotes.has(r.goal.id)} onClick={() => flipNote(r.goal.id)}>📝 Note</button>
+                      )}
                       <span className="pill">🔥 {r.streak}</span>
                     </div>
                     <div className="meta">
                       Day {r.day} of {r.goal.target_days} · {r.pct}%
                     </div>
                     <div className="bar"><i style={{ width: `${r.pct}%` }} /></div>
-                    {openNotes.has(r.goal.id) ? (
+                    {!past && openNotes.has(r.goal.id) ? (
                       <textarea
                         className="input note-area" aria-label={`Note for ${r.goal.name}`} placeholder="Write something important for today…"
                         defaultValue={r.note} key={r.note}
                         onBlur={(e) => e.target.value !== r.note && setNote(db, r.goal.id, date, e.target.value)}
                       />
                     ) : (
-                      r.note && <div className="note" onClick={() => flipNote(r.goal.id)}>{r.note}</div>
+                      r.note && <div className="note" onClick={past ? undefined : () => flipNote(r.goal.id)}>{r.note}</div>
                     )}
                   </div>
                 ))}
@@ -115,12 +119,13 @@ export function Today({ today }: { today: ISODate }) {
                 className={`box${todo.done ? " on" : ""}`}
                 aria-label={`Done ${todo.title}`}
                 aria-pressed={todo.done}
-                disabled={future}
+                disabled={future || past}
                 onClick={() => setTodoDone(db, todo.id, !todo.done, date)}
               />
               <span className="name">{todo.title}{fromDate && <span className="tag">from {weekdayShort(fromDate)}</span>}</span>
             </div>
           ))}
+          {!past && (
           <form
             className="form-row"
             onSubmit={(e) => {
@@ -132,17 +137,20 @@ export function Today({ today }: { today: ISODate }) {
           >
             <input className="input" placeholder="Add a to-do" value={title} onChange={(e) => setTitle(e.target.value)} />
           </form>
+          )}
         </section>
       </div>
 
-      <section className="daynote" style={accent(1)}>
-        <div className="cat" style={{ cursor: "default" }}><span>Notes · {label}</span></div>
-        <textarea
-          className="input note-area" aria-label="Note for the day" placeholder="Anything important for this day…"
-          defaultValue={d.dayNote} key={`${date}|${d.dayNote}`}
-          onBlur={(e) => e.target.value !== d.dayNote && setDayNote(db, date, e.target.value)}
-        />
-      </section>
+      {(!past || d.dayNote) && (
+        <section className="daynote" style={accent(1)}>
+          <div className="cat" style={{ cursor: "default" }}><span>Notes · {label}</span></div>
+          <textarea
+            className="input note-area" aria-label="Note for the day" placeholder="Anything important for this day…"
+            defaultValue={d.dayNote} key={`${date}|${d.dayNote}`} readOnly={past}
+            onBlur={(e) => !past && e.target.value !== d.dayNote && setDayNote(db, date, e.target.value)}
+          />
+        </section>
+      )}
     </div>
   );
 }
