@@ -1,5 +1,6 @@
 -- Run once in the Supabase SQL editor after deploying the send-reminders function.
--- Replace the three placeholders. Do NOT commit the filled-in version (it holds a secret).
+-- Replace the two placeholders. Do NOT commit the filled-in version (it holds a secret).
+-- The function is deployed with --no-verify-jwt and protects itself with the x-cron-secret header.
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
@@ -9,7 +10,7 @@ select cron.schedule(
   $$
   select net.http_post(
     url := 'https://<PROJECT_REF>.supabase.co/functions/v1/send-reminders',
-    headers := jsonb_build_object('x-cron-secret', '<CRON_SECRET>', 'Authorization', 'Bearer <ANON_KEY>')
+    headers := jsonb_build_object('x-cron-secret', '<CRON_SECRET>')
   );
   $$
 );

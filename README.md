@@ -40,7 +40,7 @@ Not wired up yet. Setup, in order:
 
 1. Create a free Supabase project. Put the project URL and anon key in `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
 2. Run `supabase/migrations/0001_init.sql` in the dashboard SQL editor. Create your user (email + password) under Authentication, then **turn off public sign-ups**.
-3. Reminders: `npx web-push generate-vapid-keys`, put the public key in `.env` as `VITE_VAPID_PUBLIC_KEY`; set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (a `mailto:` address) and `CRON_SECRET` as function secrets; deploy with `supabase functions deploy send-reminders --use-api`; then fill in and run `supabase/reminder-cron.sql.example` (do not commit the filled-in copy).
+3. Reminders: `npx web-push generate-vapid-keys`, put the public key in `.env` as `VITE_VAPID_PUBLIC_KEY`; log in once with `npx supabase login`, then `npx supabase link --project-ref <ref>`; set the function secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (an `https://` URL or `mailto:`) and `CRON_SECRET` with `npx supabase secrets set ...`; deploy with `npx supabase functions deploy send-reminders --use-api --no-verify-jwt`; then fill in and run `supabase/reminder-cron.sql.example` in the SQL editor (do not commit the filled-in copy). Send a test notification to every registered device with `POST <function-url>?test` and the `x-cron-secret` header.
 4. Host the `dist/` build on any free HTTPS static host (e.g. Cloudflare Pages: build `npm run build`, output `dist`, with the three `VITE_` variables).
 
 Docker is not needed for any of this.

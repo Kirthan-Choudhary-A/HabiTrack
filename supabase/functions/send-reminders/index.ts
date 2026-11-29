@@ -10,7 +10,9 @@ webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!, Deno.env.get("VAPID_PUBL
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 Deno.serve(async (req) => {
-  if (req.headers.get("x-cron-secret") !== Deno.env.get("CRON_SECRET")) return new Response("forbidden", { status: 403 });
+  const secret = Deno.env.get("CRON_SECRET");
+  if (!secret || req.headers.get("x-cron-secret") !== secret) return new Response("forbidden", { status: 403 });
+  const test = new URL(req.url).searchParams.has("test"); // ?test sends one test notification to every device, at any time
 
   const since = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10); // covers any time zone's "today"
   const [goals, subs, checkins] = await Promise.all([
@@ -33,15 +35,19 @@ Deno.serve(async (req) => {
       timeZone: sub.time_zone,
       windowMinutes: WINDOW_MINUTES,
     });
-    if (!due.length) continue;
+    if (!test && !due.length) continue;
     try {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        JSON.stringify({
-          title: due.length === 1 ? due[0].name : `${due.length} goals not done yet`,
-          body: due.length === 1 ? "Not ticked yet today" : due.map((g) => g.name).join(", "),
-          url: "/",
-        }),
+        JSON.stringify(
+          test
+            ? { title: "Habits", body: "Test reminder: notifications work.", url: "/" }
+            : {
+                title: due.length === 1 ? due[0].name : `${due.length} goals not done yet`,
+                body: due.length === 1 ? "Not ticked yet today" : due.map((g) => g.name).join(", "),
+                url: "/",
+              },
+        ),
       );
       sent++;
     } catch (e) {
