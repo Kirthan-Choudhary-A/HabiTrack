@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         JSON.stringify(
           test
-            ? { title: "Habits", body: "Test reminder: notifications work.", url: "/" }
+            ? { title: "HabiTrack", body: "Test reminder: notifications work.", url: "/" }
             : {
                 title: due.length === 1 ? due[0].name : `${due.length} goals not done yet`,
                 body: due.length === 1 ? "Not ticked yet today" : due.map((g) => g.name).join(", "),

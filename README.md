@@ -1,4 +1,4 @@
-# Habits
+# HabiTrack
 
 A personal habit tracker: goals that run for N days, grouped into your own categories, a Today checklist, a daily to-do list, an automatic end-of-day reminder and progress percentages. Neobrutalist style. Works offline and runs on Windows as an installable web app (Edge or Chrome).
 

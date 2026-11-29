@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       manifest: {
-        name: 'Habits',
-        short_name: 'Habits',
+        name: 'HabiTrack',
+        short_name: 'HabiTrack',
         start_url: '/',
         display: 'standalone',
         background_color: '#fff6dc',

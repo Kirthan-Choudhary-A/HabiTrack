@@ -14,7 +14,7 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html")));
 self.addEventListener("push", (e: any) => {
   const d = e.data?.json() ?? {};
   e.waitUntil(
-    self.registration.showNotification(d.title ?? "Habits", {
+    self.registration.showNotification(d.title ?? "HabiTrack", {
       body: d.body, icon: "/icon-192.png", data: { url: d.url ?? "/" },
     }),
   );

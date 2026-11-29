@@ -28,7 +28,7 @@ export function AuthGate({ children }: { children: (session: Session | null) => 
         setError(error ? error.message : "");
       }}
     >
-      <h1 className="title">Habits</h1>
+      <h1 className="title">HabiTrack</h1>
       <input className="input" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <input className="input" type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       {error && <p className="error">{error}</p>}
