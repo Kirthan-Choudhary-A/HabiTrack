@@ -2,7 +2,6 @@
 
 A personal habit tracker: goals that run for N days, grouped into your own categories, a Today checklist, a daily to-do list, per-goal reminders and progress percentages. Neobrutalist style. Works offline and runs on iPhone and Windows as an installable web app.
 
-Design: `docs/superpowers/specs/2026-11-28-habit-tracker-design.md` · Plan: `docs/superpowers/plans/2026-11-28-habit-tracker.md`
 
 ## Run it
 
