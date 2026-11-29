@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HabitDb } from "../../src/db/local";
 import {
-  addCategory, addGoal, addTodo, archiveGoal, extendGoal, moveItem, renameCategory, restartGoal, setCheckin, setDayNote, setNote, setTodoDone, softDelete, updateGoal,
+  addCategory, addGoal, addTodo, archiveGoal, deleteCategoryAndGoals, extendGoal, moveItem, renameCategory, restartGoal, setCheckin, setDayNote, setNote, setTodoDone, softDelete, updateGoal,
 } from "../../src/db/repo";
 
 let db: HabitDb;
@@ -151,5 +151,19 @@ describe("repo", () => {
     expect(await db.daynotes.count()).toBe(2);
     expect((await db.daynotes.get("2026-11-28"))!.note).toBe("Call mom + bank");
     expect((await db.daynotes.get("2026-11-29"))!.note).toBe("Pack bag");
+  });
+  it("deletes a category together with its goals, leaving other categories alone", async () => {
+    const a = await addCategory(db, "Health");
+    const b = await addCategory(db, "Studies");
+    const mk = (cat: string, name: string) => addGoal(db, { category_id: cat, name, start_date: "2026-11-28", target_days: 5 });
+    const g1 = await mk(a.id, "Gym");
+    const g2 = await mk(a.id, "Water");
+    const g3 = await mk(b.id, "DSA");
+    await deleteCategoryAndGoals(db, a.id);
+    expect((await db.categories.get(a.id))!.deleted_at).not.toBeNull();
+    expect((await db.goals.get(g1.id))!.deleted_at).not.toBeNull();
+    expect((await db.goals.get(g2.id))!.deleted_at).not.toBeNull();
+    expect((await db.goals.get(g3.id))!.deleted_at).toBeNull();
+    expect((await db.categories.get(b.id))!.deleted_at).toBeNull();
   });
 });

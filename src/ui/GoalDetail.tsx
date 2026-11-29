@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/local";
-import { archiveGoal, extendGoal, restartGoal, setCheckin, setNote, updateGoal } from "../db/repo";
+import { archiveGoal, extendGoal, restartGoal, setCheckin, setNote, softDelete, updateGoal } from "../db/repo";
 import { addDays, type ISODate } from "../lib/dates";
 import { dayNumber, goalPercent, isCompleted, missedDates, streak, tickedCount } from "../lib/progress";
 
 export function GoalDetail({ today }: { today: ISODate }) {
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const goal = useLiveQuery(async () => (await db.goals.get(id)) ?? null, [id]); // undefined = loading, null = not found
+  const goal = useLiveQuery(async () => { const g = await db.goals.get(id); return g && !g.deleted_at ? g : null; }, [id]); // undefined = loading, null = not found or deleted
   const checkinsQ = useLiveQuery(() => db.checkins.where("goal_id").equals(id).toArray(), [id]);
   const categories = useLiveQuery(() => db.categories.toArray(), [], []).filter((c) => !c.deleted_at);
   const [target, setTarget] = useState("");
@@ -119,6 +119,16 @@ export function GoalDetail({ today }: { today: ISODate }) {
       {editable && (
         <button className="btn alt" onClick={async () => { await archiveGoal(db, id); navigate("/goals"); }}>Archive</button>
       )}
+      <button
+        className="btn danger" aria-label="Delete goal"
+        onClick={async () => {
+          if (!window.confirm(`Delete "${goal.name}"? It disappears from every screen.`)) return;
+          await softDelete(db, "goals", id);
+          navigate("/goals");
+        }}
+      >
+        Delete goal
+      </button>
     </div>
   );
 }

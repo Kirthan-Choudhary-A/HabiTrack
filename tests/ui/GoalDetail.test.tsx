@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/db/local";
 import { addCategory, addGoal, setCheckin, setNote } from "../../src/db/repo";
 import { GoalDetail } from "../../src/ui/GoalDetail";
@@ -12,7 +12,7 @@ let goalId = "";
 const view = () =>
   render(
     <MemoryRouter initialEntries={[`/goals/${goalId}`]}>
-      <Routes><Route path="/goals/:id" element={<GoalDetail today={TODAY} />} /></Routes>
+      <Routes><Route path="/goals/:id" element={<GoalDetail today={TODAY} />} /><Route path="/goals" element={<div>goals list page</div>} /></Routes>
     </MemoryRouter>,
   );
 
@@ -89,5 +89,22 @@ describe("GoalDetail", () => {
     await userEvent.type(screen.getByLabelText("Note for today"), "Remember Kadane");
     await userEvent.tab();
     await waitFor(async () => expect((await db.checkins.get([goalId, TODAY]))?.note).toBe("Remember Kadane"));
+  });
+
+  it("deletes the goal after confirming and returns to the goals list; cancel keeps it", async () => {
+    view();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await userEvent.click(await screen.findByRole("button", { name: "Delete goal" }));
+    expect((await db.goals.get(goalId))!.deleted_at).toBeNull();
+    confirm.mockReturnValue(true);
+    await userEvent.click(screen.getByRole("button", { name: "Delete goal" }));
+    expect(await screen.findByText("goals list page")).toBeTruthy();
+    expect((await db.goals.get(goalId))!.deleted_at).not.toBeNull();
+    confirm.mockRestore();
+  });
+  it("treats a deleted goal's page as not found", async () => {
+    await db.goals.update(goalId, { deleted_at: "2026-11-28T10:00:00.000Z" });
+    view();
+    expect(await screen.findByText(/Goal not found/)).toBeTruthy();
   });
 });

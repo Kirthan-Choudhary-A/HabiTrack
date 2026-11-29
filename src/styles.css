@@ -118,3 +118,16 @@ button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-col
 .datebar .input { margin-top: 0; width: auto; flex: 1; max-width: 200px; font-size: 16px; }
 .datebar .btn { margin: 0; }
 .box:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* category views, delete */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+.tabs .tab { margin: 0; background: #fff; }
+.tabs .tab.on { background: var(--ink); color: var(--yellow); }
+.btn.danger { background: var(--red); }
+.goal-top { flex-wrap: wrap; }
+.goal-top .btn.inline { margin: 0; }
+a.btn { text-decoration: none; color: inherit; text-align: center; }
+
+/* roomy rows on phones: the name keeps its width, the buttons wrap underneath */
+.goal-top .name { flex: 1 1 140px; }
+.cat { flex-wrap: wrap; gap: 6px; }

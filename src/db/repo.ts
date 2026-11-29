@@ -121,3 +121,14 @@ export async function moveItem(db: HabitDb, table: "categories" | "goals", id: s
 export async function setDayNote(db: HabitDb, date: ISODate, note: string): Promise<void> {
   await db.daynotes.put({ date, note, updated_at: now() });
 }
+
+/** Deletes a category and every goal in it (all soft deletes, so the deletions sync). */
+export async function deleteCategoryAndGoals(db: HabitDb, id: string): Promise<void> {
+  await db.transaction("rw", db.categories, db.goals, async () => {
+    const stamp = now();
+    await db.categories.update(id, { deleted_at: stamp, updated_at: stamp });
+    for (const g of await db.goals.where("category_id").equals(id).toArray()) {
+      if (!g.deleted_at) await db.goals.update(g.id, { deleted_at: stamp, updated_at: stamp });
+    }
+  });
+}
