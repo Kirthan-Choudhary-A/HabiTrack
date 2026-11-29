@@ -76,3 +76,8 @@ begin
       'create policy "own rows" on %I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
   end loop;
 end $$;
+
+-- Newer Supabase projects do not grant table privileges automatically. Signed-in users need them (row-level
+-- security above still limits every user to their own rows). Anonymous visitors get nothing.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
