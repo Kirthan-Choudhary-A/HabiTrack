@@ -131,3 +131,6 @@ a.btn { text-decoration: none; color: inherit; text-align: center; }
 /* roomy rows on phones: the name keeps its width, the buttons wrap underneath */
 .goal-top .name { flex: 1 1 140px; }
 .cat { flex-wrap: wrap; gap: 6px; }
+
+/* no goals running: the to-do list uses one column instead of leaving the left half empty */
+@media (min-width: 800px) { .today-cols.single { grid-template-columns: minmax(0, 520px); } }

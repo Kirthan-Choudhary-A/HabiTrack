@@ -64,49 +64,51 @@ export function Today({ today }: { today: ISODate }) {
       {miniNote && <p className="hint">{miniNote}</p>}
       {future && <p className="hint">Planning ahead: add to-dos and notes now. Ticking opens on the day.</p>}
 
-      <div className="today-cols">
-        <section>
-          {d.groups.map(({ category, index, rows }) => (
-            <div key={category.id} style={accent(index)}>
-              <button className="cat" onClick={() => toggle(category.id)}>
-                <span>{collapsed.has(category.id) ? "▶" : "▼"} {category.name}</span>
-                <span>{rows.filter((r) => r.done).length}/{rows.length}</span>
-              </button>
-              {!collapsed.has(category.id) &&
-                rows.map((r) => (
-                  <div className="goal" key={r.goal.id}>
-                    <div className="goal-top">
-                      <button
-                        className={`box${r.done ? " on" : ""}`}
-                        aria-label={`Tick ${r.goal.name}`}
-                        aria-pressed={r.done}
-                        disabled={future || past}
-                        onClick={() => setCheckin(db, r.goal.id, date, !r.done)}
-                      />
-                      <Link className="name" to={`/goals/${r.goal.id}`}>{r.goal.name}</Link>
-                      {!past && (
-                        <button className="btn inline alt note-btn" aria-label={`Note ${r.goal.name}`} aria-expanded={openNotes.has(r.goal.id)} onClick={() => flipNote(r.goal.id)}>📝 Note</button>
+      <div className={`today-cols${d.groups.length === 0 ? " single" : ""}`}>
+        {d.groups.length > 0 && (
+          <section>
+            {d.groups.map(({ category, index, rows }) => (
+              <div key={category.id} style={accent(index)}>
+                <button className="cat" onClick={() => toggle(category.id)}>
+                  <span>{collapsed.has(category.id) ? "▶" : "▼"} {category.name}</span>
+                  <span>{rows.filter((r) => r.done).length}/{rows.length}</span>
+                </button>
+                {!collapsed.has(category.id) &&
+                  rows.map((r) => (
+                    <div className="goal" key={r.goal.id}>
+                      <div className="goal-top">
+                        <button
+                          className={`box${r.done ? " on" : ""}`}
+                          aria-label={`Tick ${r.goal.name}`}
+                          aria-pressed={r.done}
+                          disabled={future || past}
+                          onClick={() => setCheckin(db, r.goal.id, date, !r.done)}
+                        />
+                        <Link className="name" to={`/goals/${r.goal.id}`}>{r.goal.name}</Link>
+                        {!past && (
+                          <button className="btn inline alt note-btn" aria-label={`Note ${r.goal.name}`} aria-expanded={openNotes.has(r.goal.id)} onClick={() => flipNote(r.goal.id)}>📝 Note</button>
+                        )}
+                        <span className="pill">🔥 {r.streak}</span>
+                      </div>
+                      <div className="meta">
+                        Day {r.day} of {r.goal.target_days} · {r.pct}%
+                      </div>
+                      <div className="bar"><i style={{ width: `${r.pct}%` }} /></div>
+                      {!past && openNotes.has(r.goal.id) ? (
+                        <textarea
+                          className="input note-area" aria-label={`Note for ${r.goal.name}`} placeholder="Write something important for today…"
+                          defaultValue={r.note} key={r.note}
+                          onBlur={(e) => e.target.value !== r.note && setNote(db, r.goal.id, date, e.target.value)}
+                        />
+                      ) : (
+                        r.note && <div className="note" onClick={past ? undefined : () => flipNote(r.goal.id)}>{r.note}</div>
                       )}
-                      <span className="pill">🔥 {r.streak}</span>
                     </div>
-                    <div className="meta">
-                      Day {r.day} of {r.goal.target_days} · {r.pct}%
-                    </div>
-                    <div className="bar"><i style={{ width: `${r.pct}%` }} /></div>
-                    {!past && openNotes.has(r.goal.id) ? (
-                      <textarea
-                        className="input note-area" aria-label={`Note for ${r.goal.name}`} placeholder="Write something important for today…"
-                        defaultValue={r.note} key={r.note}
-                        onBlur={(e) => e.target.value !== r.note && setNote(db, r.goal.id, date, e.target.value)}
-                      />
-                    ) : (
-                      r.note && <div className="note" onClick={past ? undefined : () => flipNote(r.goal.id)}>{r.note}</div>
-                    )}
-                  </div>
-                ))}
-            </div>
-          ))}
-        </section>
+                  ))}
+              </div>
+            ))}
+          </section>
+        )}
 
         <section>
           <div className="cat" style={accent(3)}>

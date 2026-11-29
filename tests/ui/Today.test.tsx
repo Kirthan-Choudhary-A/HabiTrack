@@ -181,4 +181,21 @@ describe("Today", () => {
     expect(screen.getByPlaceholderText("Add a to-do")).toBeTruthy();
     expect(screen.queryByText("view only")).toBeNull();
   });
+
+  it("uses one full column for the to-dos when no goals are running (no empty left half), two columns when there are goals", async () => {
+    const { container, unmount } = view();
+    await screen.findByLabelText("Note for the day");
+    const cols = container.querySelector(".today-cols")!;
+    expect(cols.classList.contains("single")).toBe(true);
+    expect(cols.querySelectorAll(":scope > section")).toHaveLength(1); // only the to-do section, no empty goals section
+    unmount();
+
+    const c = await addCategory(db, "Health");
+    await addGoal(db, { category_id: c.id, name: "Gym", start_date: "2026-11-26", target_days: 60 });
+    const again = view();
+    await screen.findByText("Gym");
+    const cols2 = again.container.querySelector(".today-cols")!;
+    expect(cols2.classList.contains("single")).toBe(false);
+    expect(cols2.querySelectorAll(":scope > section")).toHaveLength(2);
+  });
 });
