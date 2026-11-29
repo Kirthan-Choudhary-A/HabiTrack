@@ -81,3 +81,7 @@ end $$;
 -- security above still limits every user to their own rows). Anonymous visitors get nothing.
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
+
+-- The reminder Edge Function runs as service_role and needs table access too (it bypasses row-level security).
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
