@@ -45,4 +45,15 @@ describe("supabase remote pull", () => {
     expect(upserts).toHaveLength(1);
     expect(upserts[0].rows.map((r) => r.note)).toEqual(["", "hi"]);
   });
+
+  it("clear() deletes every row of the five data tables in the cloud, and leaves push_subscriptions alone", async () => {
+    const calls: { table: string; col: string; op: string; val: unknown }[] = [];
+    const client: any = {
+      from: (table: string) => ({ delete: () => ({ not: async (col: string, op: string, val: unknown) => { calls.push({ table, col, op, val }); return { error: null }; } }) }),
+    };
+    await createSupabaseRemote(client).clear!();
+    expect(calls.map((c) => c.table).sort()).toEqual(["categories", "checkins", "daynotes", "goals", "todos"]);
+    expect(calls.every((c) => c.op === "is" && c.val === null)).toBe(true); // "key is not null" = every row
+    expect(calls.map((c) => c.table)).not.toContain("push_subscriptions");
+  });
 });

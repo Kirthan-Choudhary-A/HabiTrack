@@ -5,6 +5,7 @@ const PAGE = 1000; // Supabase returns at most 1000 rows per request
 const TABLES = ["categories", "goals", "checkins", "todos", "daynotes"] as const;
 // Paging needs a stable order, or a row updated between two page requests can be skipped.
 const ORDER = { categories: ["id"], goals: ["id"], checkins: ["goal_id", "date"], todos: ["id"], daynotes: ["date"] } as const;
+const KEY = { categories: "id", goals: "id", checkins: "goal_id", todos: "id", daynotes: "date" } as const; // a column that is never null
 const CONFLICT = { categories: "id", goals: "id", checkins: "goal_id,date", todos: "id", daynotes: "date" } as const;
 
 export function createSupabaseRemote(client: SupabaseClient): Remote {
@@ -25,6 +26,13 @@ export function createSupabaseRemote(client: SupabaseClient): Remote {
     async pull() {
       const [categories, goals, checkins, todos, daynotes] = await Promise.all(TABLES.map(fetchAll));
       return { categories, goals, checkins, todos, daynotes } as Snapshot;
+    },
+    /** Deletes every row of the five data tables (not the push subscriptions, so notifications keep working). */
+    async clear() {
+      for (const t of TABLES) {
+        const { error } = await client.from(t).delete().not(KEY[t], "is", null);
+        if (error) throw error;
+      }
     },
     async push(s) {
       for (const t of TABLES) {

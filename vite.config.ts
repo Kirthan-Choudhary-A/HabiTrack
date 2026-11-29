@@ -26,5 +26,10 @@ export default defineConfig({
       injectManifest: { globPatterns: ['**/*.{js,css,html,png}'] },
     }),
   ],
-  test: { environment: 'jsdom', include: ['tests/**/*.test.{ts,tsx}'] },
+  test: {
+    environment: 'jsdom',
+    include: ['tests/**/*.test.{ts,tsx}'],
+    // tests must not depend on a developer's real .env (keys), so blank them
+    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', VITE_VAPID_PUBLIC_KEY: '' },
+  },
 })

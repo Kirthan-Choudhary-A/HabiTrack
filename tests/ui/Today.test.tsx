@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/db/local";
-import { addCategory, addGoal, addTodo, setCheckin, setDayNote, setNote, setTodoDone } from "../../src/db/repo";
+import { addCategory, addGoal, addTodo, setCheckin, setDayNote, setNote } from "../../src/db/repo";
 import { Today } from "../../src/ui/Today";
 
 const TODAY = "2026-11-28"; // a Saturday

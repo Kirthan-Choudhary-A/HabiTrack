@@ -21,7 +21,8 @@ export function Today({ today }: { today: ISODate }) {
   const flipNote = (id: string) =>
     setOpenNotes((s) => {
       const n = new Set(s);
-      n.has(id) ? n.delete(id) : n.add(id);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
       return n;
     });
 
@@ -44,7 +45,8 @@ export function Today({ today }: { today: ISODate }) {
   const toggle = (id: string) =>
     setCollapsed((s) => {
       const n = new Set(s);
-      n.has(id) ? n.delete(id) : n.add(id);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
       return n;
     });
 

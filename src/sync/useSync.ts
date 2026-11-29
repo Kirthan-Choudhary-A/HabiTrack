@@ -49,7 +49,7 @@ export function useSync(remote: Remote | null) {
     if (channel) channel.onmessage = (e) => { if (e.data !== CONTEXT_ID) schedule(); }; // another window wrote
     window.addEventListener("online", run);
     document.addEventListener("visibilitychange", onVisible);
-    run();
+    queueMicrotask(run); // start the first sync after this effect, not inside it
     return () => {
       window.clearTimeout(timer);
       tables.forEach((t) => {

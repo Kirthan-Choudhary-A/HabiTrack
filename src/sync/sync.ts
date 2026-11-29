@@ -3,7 +3,7 @@ import type { HabitDb } from "../db/local";
 import type { Category, Checkin, DayNote, Goal, Todo } from "../db/schema";
 
 export interface Snapshot { categories: Category[]; goals: Goal[]; checkins: Checkin[]; todos: Todo[]; daynotes: DayNote[] }
-export interface Remote { pull(): Promise<Snapshot>; push(s: Snapshot): Promise<void> }
+export interface Remote { pull(): Promise<Snapshot>; push(s: Snapshot): Promise<void>; clear?(): Promise<void> }
 
 type Row = { updated_at: string };
 

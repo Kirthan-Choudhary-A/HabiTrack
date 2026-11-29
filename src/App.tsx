@@ -32,7 +32,7 @@ function Shell({ session }: { session: Session | null }) {
           <Route path="/goals" element={<Goals today={today} />} />
           <Route path="/goals/:id" element={<GoalDetail today={today} />} />
           <Route path="/progress" element={<Progress today={today} />} />
-          <Route path="/settings" element={<Settings session={session} sync={syncNow} status={status} />} />
+          <Route path="/settings" element={<Settings session={session} sync={syncNow} status={status} remote={remote} />} />
         </Routes>
       </main>
     </div>
